@@ -22,10 +22,12 @@ struct ScreenshotRoot: View {
     }
 
     private func setUp() async {
-        let demo = ScreenshotRoot.demoExamJson
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("screenshot_demo.json")
-        try? demo.data(using: .utf8)?.write(to: url)
-        store.importJsonFile(url: url)
+        if store.store.exams.isEmpty {
+            let demo = ScreenshotRoot.demoExamJson
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("screenshot_demo.json")
+            try? demo.data(using: .utf8)?.write(to: url)
+            store.importJsonFile(url: url)
+        }
         store.path = []
         store.activeTab = .library
 
