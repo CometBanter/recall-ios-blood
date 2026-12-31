@@ -3,6 +3,14 @@ import Foundation
 /// Bridge to Recall's Blood core: the question parser and quiz grader compiled
 /// from Blood into a static library that is linked into this app.
 enum BloodCore {
+#if targetEnvironment(simulator)
+    // The Blood static library is built for device arm64 only. Simulator builds
+    // (used for the CI screenshots) fall back to the Swift parser, which the Blood
+    // core mirrors and which the Blood test suite checks against.
+    static func parseBlocks(_ text: String) -> String? { nil }
+    static func grade(_ text: String) -> String? { nil }
+    static func version() -> String? { nil }
+#else
 
     private static let capacity = 65536
 
@@ -44,4 +52,5 @@ enum BloodCore {
     static func grade(_ text: String) -> String? { call(1, text) }
 
     static func version() -> String? { call(2, "") }
+#endif
 }

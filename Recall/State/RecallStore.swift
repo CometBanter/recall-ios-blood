@@ -29,6 +29,7 @@ final class RecallStore: ObservableObject {
     // Google Forms wizard state
     @Published var urlInput: String = ""
     @Published var fallbackEmail: String = ""
+    @Published var submitJunkAttempt: Bool = true
     @Published var wizardStep: WizardStep = .linkInput
     @Published var isWizardBusy: Bool = false
     @Published var wizardStage: ExtractionStage = .fetchingForm

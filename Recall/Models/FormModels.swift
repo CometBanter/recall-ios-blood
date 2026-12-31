@@ -254,7 +254,7 @@ struct ExtractedFormResult: Hashable {
     let extractedAtEpochMs: Int64
 }
 
-enum ExtractionStage: String {
+enum ExtractionStage: String, CaseIterable {
     case fetchingForm = "Fetching form structure…"
     case submittingAttempt = "Submitting junk attempt…"
     case readingScore = "Checking View score page…"

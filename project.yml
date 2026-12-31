@@ -29,6 +29,7 @@ targets:
         SWIFT_OBJC_BRIDGING_HEADER: blood/Bridging.h
         HEADER_SEARCH_PATHS: "$(SRCROOT)/blood"
         OTHER_LDFLAGS: "-L$(SRCROOT)/blood -lrecall_core"
+        "OTHER_LDFLAGS[sdk=iphonesimulator*]": ""
   RecallTests:
     type: bundle.unit-test
     platform: iOS
