@@ -1,0 +1,15 @@
+name: probe
+on: workflow_dispatch
+jobs:
+  mac13:
+    runs-on: macos-13
+    steps:
+      - run: echo mac13; xcodebuild -version
+  mac15:
+    runs-on: macos-15
+    steps:
+      - run: echo mac15; xcodebuild -version
+  mac14:
+    runs-on: macos-14
+    steps:
+      - run: echo mac14; xcodebuild -version
