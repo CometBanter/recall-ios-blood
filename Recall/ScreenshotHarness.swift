@@ -26,6 +26,8 @@ struct ScreenshotRoot: View {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("screenshot_demo.json")
         try? demo.data(using: .utf8)?.write(to: url)
         store.importJsonFile(url: url)
+        store.path = []
+        store.activeTab = .library
 
         if screen == "onboarding" {
             store.updateSettings { $0.onboardingSeen = false }

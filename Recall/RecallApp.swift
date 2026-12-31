@@ -78,6 +78,8 @@ struct RootContainerView: View {
                     .navigationBarHidden(true)
                     .navigationDestination(for: AppScreen.self) { screen in
                         destinationView(for: screen)
+                            .navigationBarBackButtonHidden(true)
+                            .toolbar(.hidden, for: .navigationBar)
                     }
                 }
             }

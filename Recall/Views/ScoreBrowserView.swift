@@ -23,12 +23,14 @@ struct ScoreBrowserView: View {
             HStack(spacing: 12) {
                 RecallCircleBackButton { store.pop() }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Score page browser")
-                        .font(.headline.weight(.bold))
+                    Text("Check your score")
+                        .font(RecallType.titleMedium)
                         .foregroundStyle(palette.ink)
+                        .lineLimit(1)
                     Text("Open your View Score page, then tap below")
-                        .font(.caption)
+                        .font(RecallType.labelSmall)
                         .foregroundStyle(palette.muted)
+                        .lineLimit(1)
                 }
                 Spacer()
             }
