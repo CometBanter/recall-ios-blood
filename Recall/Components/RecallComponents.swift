@@ -90,10 +90,12 @@ struct RecallScoreRing: View {
         ZStack {
             Circle()
                 .stroke(track, style: StrokeStyle(lineWidth: strokeWidth, lineCap: .round))
-            Circle()
-                .trim(from: 0, to: max(0.001, progress))
-                .stroke(arc, style: StrokeStyle(lineWidth: strokeWidth, lineCap: .round))
-                .rotationEffect(.degrees(-90))
+            if progress > 0.005 {
+                Circle()
+                    .trim(from: 0, to: progress)
+                    .stroke(arc, style: StrokeStyle(lineWidth: strokeWidth, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
             VStack(spacing: 0) {
                 Text("\(Int((progress * 100).rounded()))%")
                     .font(size >= 120 ? RecallType.displaySmall : RecallType.titleMedium)
