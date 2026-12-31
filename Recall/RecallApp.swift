@@ -15,14 +15,28 @@ struct RecallApp: App {
 
     var body: some Scene {
         WindowGroup {
+            #if DEBUG
+            if let shot = ProcessInfo.processInfo.arguments.firstIndex(of: "-screenshot").map({ i -> String in
+                let args = ProcessInfo.processInfo.arguments
+                return i + 1 < args.count ? args[i + 1] : "library"
+            }) {
+                ScreenshotRoot(screen: shot)
+                    .preferredColorScheme(preferredScheme)
+            } else {
+                RootContainerView()
+                    .environmentObject(store)
+                    .preferredColorScheme(preferredScheme)
+            }
+            #else
             RootContainerView()
                 .environmentObject(store)
                 .preferredColorScheme(preferredScheme)
+            #endif
         }
     }
 }
 
-private struct RootContainerView: View {
+struct RootContainerView: View {
     @EnvironmentObject private var store: RecallStore
     @Environment(\.colorScheme) private var colorScheme
 

@@ -1,0 +1,61 @@
+name: screenshots
+
+on:
+  workflow_dispatch:
+
+jobs:
+  shots:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Install Blood
+        run: |
+          curl -fsSL https://blood-lang.org/install.sh -o /tmp/install.sh
+          sh /tmp/install.sh --version 0.0.28
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+
+      - name: Build Blood core for iOS arm64
+        run: |
+          export PATH="$HOME/.blood/bin:$PATH"
+          cd blood
+          blood build --target ios-arm64 --emit staticlib --emit header recall_core.h -o librecall_core.a
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build for simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project Recall.xcodeproj -scheme Recall -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tail -40
+
+      - name: Boot simulator and capture screens
+        run: |
+          set -euo pipefail
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin);c=[x['udid'] for k,v in d['devices'].items() if 'iOS' in k for x in v if 'iPhone' in x['name']];print(c[0])")
+          echo "device=$DEVICE"
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl status_bar "$DEVICE" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+          APP=build/Build/Products/Debug-iphonesimulator/Recall.app
+          xcrun simctl install "$DEVICE" "$APP"
+          mkdir -p shots
+          for s in onboarding library import progress settings examDetail quizRunner quizResults languagePicker; do
+            xcrun simctl terminate "$DEVICE" com.cometbanter.recall.blood 2>/dev/null || true
+            xcrun simctl launch "$DEVICE" com.cometbanter.recall.blood -screenshot "$s" >/dev/null
+            sleep 4
+            xcrun simctl io "$DEVICE" screenshot "shots/ios-$s.png"
+            echo "captured $s"
+          done
+          ls -la shots
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-screenshots
+          path: shots/*.png
