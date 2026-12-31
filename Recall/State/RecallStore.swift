@@ -55,8 +55,10 @@ final class RecallStore: ObservableObject {
     private let exportDirectory: URL
 
     init() {
-        self.settings = storage.loadSettings()
+        let loaded = storage.loadSettings()
+        self.settings = loaded
         self.store = storage.loadStore()
+        RecallType.scale = CGFloat(loaded.fontScale ?? 1.0)
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("recall_exports", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         self.exportDirectory = dir
@@ -113,6 +115,7 @@ final class RecallStore: ObservableObject {
 
     func updateSettings(_ transform: (inout AppSettings) -> Void) {
         transform(&settings)
+        RecallType.scale = CGFloat(settings.fontScale ?? 1.0)
         storage.saveSettings(settings)
     }
 

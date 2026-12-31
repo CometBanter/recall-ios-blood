@@ -27,9 +27,6 @@ private struct RootContainerView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        // Android applies a font-scale multiplier from settings; keep the same knob here.
-        RecallType.scale = CGFloat(store.settings.fontScale ?? 1.0)
-
         let palette = RecallPalette.resolve(colorScheme: colorScheme, settings: store.settings)
         let strings = store.strings
         let direction: LayoutDirection = strings.isRtl ? .rightToLeft : .leftToRight

@@ -1,99 +1,228 @@
 import SwiftUI
-import UIKit
 
 struct JsonInspectorView: View {
     @EnvironmentObject private var store: RecallStore
     @Environment(\.recallPalette) private var palette
+    @State private var showRaw = true
+    @State private var shareURL: URL? = nil
 
     var body: some View {
-        let result = store.activeResult
-        let jsonText = result?.formattedJson ?? "{}"
-        let lines = jsonText.components(separatedBy: .newlines)
+        guard let result = store.activeResult else { return AnyView(EmptyView()) }
+        let json = result.formattedJson
+        let bytes = json.utf8.count
+        let sizeLabel = bytes < 1024 ? "\(bytes) B" : "\(bytes / 1024) KB"
 
-        VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                RecallCircleBackButton { store.pop() }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(result?.suggestedFileName ?? "exam.json")
-                        .font(.headline.weight(.bold))
-                        .foregroundStyle(Color.white)
-                        .lineLimit(1)
-                    Text("\(lines.count) lines")
-                        .font(.caption)
-                        .foregroundStyle(RecallColors.jsonPunct)
-                }
-                Spacer()
-                Button {
-                    UIPasteboard.general.string = jsonText
-                    store.showToast("JSON copied")
-                } label: {
-                    Image(systemName: "doc.on.doc")
-                        .foregroundStyle(RecallColors.acidLime)
-                        .frame(width: 44, height: 44)
-                        .background(Color.white.opacity(0.08))
-                        .clipShape(Circle())
-                }
-                .frame(minWidth: 48, minHeight: 48)
-                .accessibilityLabel("Copy JSON")
-
-                if let result, let url = store.exportJsonUrl(for: result) {
-                    ShareLink(item: url) {
+        return AnyView(
+            VStack(spacing: 0) {
+                HStack {
+                    RecallCircleBackButton { store.pop() }
+                    Spacer()
+                    Text("{ } exam.json")
+                        .font(RecallType.titleMedium)
+                        .foregroundStyle(palette.ink)
+                    Spacer()
+                    Button {
+                        if let url = store.exportJsonUrl(for: result) { shareURL = url }
+                    } label: {
                         Image(systemName: "square.and.arrow.up")
-                            .foregroundStyle(Color.white)
-                            .frame(width: 44, height: 44)
-                            .background(Color.white.opacity(0.08))
+                            .font(.system(size: 18, weight: .regular))
+                            .foregroundStyle(palette.ink)
+                            .frame(width: 48, height: 48)
+                            .background(palette.subtle)
                             .clipShape(Circle())
                     }
-                    .frame(minWidth: 48, minHeight: 48)
-                    .accessibilityLabel("Share JSON")
+                    .buttonStyle(RecallPressStyle(pressedScale: 0.92))
                 }
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(spacing: 8) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "wifi.slash")
+                                    .font(.system(size: 11, weight: .regular))
+                                Text("on this phone")
+                                    .font(RecallType.labelSmall)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(palette.subtle)
+                            .foregroundStyle(palette.ink)
+                            .clipShape(Capsule())
+
+                            Text(sizeLabel)
+                                .font(RecallType.labelSmall)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(palette.subtle)
+                                .foregroundStyle(palette.ink)
+                                .clipShape(Capsule())
+
+                            Text("\(result.payload.totalQuestions) questions")
+                                .font(RecallType.labelSmall)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(palette.limeContainer)
+                                .foregroundStyle(palette.onLimeContainer)
+                                .clipShape(Capsule())
+                        }
+
+                        HStack(spacing: 0) {
+                            segment("Fields", selected: !showRaw) { showRaw = false }
+                            segment("Raw", selected: showRaw) { showRaw = true }
+                        }
+
+                        if showRaw {
+                            jsonViewer(result)
+                        }
+
+                        VStack(spacing: 0) {
+                            fieldRow("title", result.payload.title)
+                            hairline()
+                            fieldRow("questions", "\(result.payload.totalQuestions) items")
+                            hairline()
+                            fieldRow(
+                                "answers",
+                                "\(result.payload.answersFound) saved · \(max(0, result.payload.totalQuestions - result.payload.answersFound)) missing"
+                            )
+                            hairline()
+                            fieldRow("source", String(result.payload.sourceUrl.prefix(36)))
+                        }
+                        .background(palette.surface)
+                        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                .stroke(palette.outline, lineWidth: 1)
+                        )
+                    }
+                    .padding(.vertical, 12)
+                }
+
+                HStack(spacing: 10) {
+                    Button {
+                        store.push(.reviewAnswers)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "pencil")
+                                .font(.system(size: 15, weight: .regular))
+                            Text("Edit fields")
+                                .font(RecallType.titleSmall)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 54)
+                        .foregroundStyle(palette.ink)
+                        .overlay(Capsule().stroke(palette.outline, lineWidth: 1))
+                    }
+                    .buttonStyle(RecallPressStyle())
+
+                    Button {
+                        if store.editingExamId != nil {
+                            store.popToRoot()
+                        } else {
+                            store.saveStructureOnlyAndReview()
+                            store.popToRoot()
+                        }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text("Use this exam")
+                                .font(RecallType.titleMedium)
+                            Image(systemName: "arrow.right")
+                                .font(.system(size: 15, weight: .semibold))
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 54)
+                        .foregroundStyle(Color.white)
+                        .background(palette.primary)
+                        .clipShape(Capsule())
+                    }
+                    .buttonStyle(RecallPressStyle())
+                }
+                .padding(.bottom, 12)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(maxWidth: 680)
+            .frame(maxWidth: .infinity)
+            .background(palette.background.ignoresSafeArea())
+            .sheet(item: Binding(
+                get: { shareURL.map(ShareItem.init) },
+                set: { if $0 == nil { shareURL = nil } }
+            )) { item in
+                ShareSheet(items: [item.url])
+            }
+        )
+    }
+
+    private func segment(_ label: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label)
+                .font(RecallType.labelLarge)
+                .frame(maxWidth: .infinity, minHeight: 42)
+                .foregroundStyle(selected ? Color.white : palette.ink)
+                .background(selected ? palette.primary : Color.clear)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(palette.outline, lineWidth: 1)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func jsonViewer(_ result: ExtractedFormResult) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text(result.suggestedFileName)
+                    .font(RecallType.labelMedium)
+                    .foregroundStyle(RecallColors.jsonLineNo)
+                Spacer()
+                Button {
+                    UIPasteboard.general.string = result.formattedJson
+                    store.showToast("JSON copied to clipboard")
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "doc.on.doc")
+                            .font(.system(size: 12, weight: .regular))
+                        Text("Copy")
+                            .font(RecallType.labelSmall)
+                    }
+                    .foregroundStyle(RecallColors.jsonKey)
+                }
+                .buttonStyle(.plain)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
-            .background(RecallColors.jsonBg)
 
-            ScrollView([.vertical, .horizontal]) {
-                LazyVStack(alignment: .leading, spacing: 2) {
-                    ForEach(Array(lines.enumerated()), id: \.offset) { idx, line in
-                        HStack(alignment: .top, spacing: 12) {
-                            Text("\(idx + 1)")
-                                .font(.system(.caption2, design: .monospaced))
-                                .foregroundStyle(RecallColors.jsonLineNo)
-                                .frame(width: 34, alignment: .trailing)
-                            Text(highlightedLine(line))
-                                .font(.system(.caption, design: .monospaced))
-                        }
-                    }
-                }
-                .padding(14)
+            ScrollView([.horizontal, .vertical]) {
+                Text(result.formattedJson)
+                    .font(RecallType.mono(11))
+                    .foregroundStyle(RecallColors.jsonString)
+                    .textSelection(.enabled)
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .background(RecallColors.jsonBg)
+            .frame(maxHeight: 320)
         }
-        .background(RecallColors.jsonBg.ignoresSafeArea())
-        .navigationBarHidden(true)
+        .background(RecallColors.jsonBg)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
-    private func highlightedLine(_ line: String) -> AttributedString {
-        var attr = AttributedString(line)
-        attr.foregroundColor = RecallColors.jsonString
-        let trimmed = line.trimmingCharacters(in: .whitespaces)
-        if let colon = line.range(of: "\":") {
-            let keyEnd = line.index(after: colon.lowerBound)
-            if let attrRange = Range(line.startIndex..<keyEnd, in: attr) {
-                attr[attrRange].foregroundColor = RecallColors.jsonKey
-            }
-        } else if trimmed == "{" || trimmed == "}" || trimmed == "[" || trimmed == "]" || trimmed == "}," || trimmed == "]," {
-            attr.foregroundColor = RecallColors.jsonPunct
+    private func fieldRow(_ key: String, _ value: String) -> some View {
+        HStack(spacing: 16) {
+            Text(key)
+                .font(RecallType.labelLarge)
+                .foregroundStyle(palette.primary)
+                .frame(width: 88, alignment: .leading)
+            Text(value)
+                .font(RecallType.bodyMedium)
+                .foregroundStyle(palette.ink)
+                .lineLimit(1)
         }
-        if trimmed.hasSuffix(": true") || trimmed.hasSuffix(": true,") ||
-            trimmed.hasSuffix(": false") || trimmed.hasSuffix(": false,") ||
-            trimmed.hasSuffix(": null") || trimmed.hasSuffix(": null,") {
-            if let colon = line.range(of: ":") {
-                if let attrRange = Range(colon.upperBound..<line.endIndex, in: attr) {
-                    attr[attrRange].foregroundColor = RecallColors.jsonBoolNull
-                }
-            }
-        }
-        return attr
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func hairline() -> some View {
+        Rectangle()
+            .fill(palette.outline)
+            .frame(height: 1)
     }
 }

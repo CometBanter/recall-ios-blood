@@ -330,7 +330,7 @@ struct RecallStrings {
         neverTranslatedNote: "Exam questions are never translated. They stay exactly as written, right to left included.",
         sortRecent: "Recent",
         sortName: "Name",
-        sortScore: "Score"
+        sortScore: "Score",
         submitJunkTitle: "Submit one junk attempt",
         submitJunkSub: "Same Form2JSON flow: submits once to read View score answers.",
         getExamAnswers: "Get exam answers",
@@ -484,7 +484,7 @@ struct RecallStrings {
         neverTranslatedNote: "أسئلة الامتحان لا تُترجم أبداً. تبقى كما كُتبت تماماً، بما فيها الكتابة من اليمين لليسار.",
         sortRecent: "الأحدث",
         sortName: "الاسم",
-        sortScore: "الدرجة"
+        sortScore: "الدرجة",
         submitJunkTitle: "إرسال محاولة تجريبية واحدة",
         submitJunkSub: "بنفس طريقة Form2JSON: إرسال واحد لقراءة إجابات صفحة النتيجة.",
         getExamAnswers: "جلب إجابات الامتحان",
