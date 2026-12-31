@@ -22,7 +22,7 @@ jobs:
         run: |
           export PATH="$HOME/.blood/bin:$PATH"
           cd blood
-          blood build --target ios-arm64 --emit staticlib --emit header recall_core.h -o librecall_core.a
+          blood build --target ios-arm64 --emit staticlib --emit-header recall_core.h -o librecall_core.a
 
       - name: Generate Xcode project
         run: xcodegen generate
