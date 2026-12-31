@@ -27,13 +27,19 @@ private struct RootContainerView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
+        // Android applies a font-scale multiplier from settings; keep the same knob here.
+        RecallType.scale = CGFloat(store.settings.fontScale ?? 1.0)
+
         let palette = RecallPalette.resolve(colorScheme: colorScheme, settings: store.settings)
         let strings = store.strings
         let direction: LayoutDirection = strings.isRtl ? .rightToLeft : .leftToRight
 
         ZStack(alignment: .bottom) {
+            palette.background.ignoresSafeArea()
+
             if !store.settings.onboardingSeen {
                 OnboardingView()
+                    .transition(.opacity)
             } else {
                 NavigationStack(path: $store.path) {
                     ZStack(alignment: .bottom) {
@@ -47,11 +53,15 @@ private struct RootContainerView: View {
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                        RecallFloatingTabBar(
-                            activeTab: store.activeTab,
-                            strings: strings
-                        ) { tab in
-                            store.switchTab(tab)
+                        if store.path.isEmpty {
+                            RecallFloatingTabBar(
+                                activeTab: store.activeTab,
+                                strings: strings,
+                                hapticsEnabled: store.settings.hapticsEnabled
+                            ) { tab in
+                                store.switchTab(tab)
+                            }
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
                         }
                     }
                     .navigationBarHidden(true)
@@ -63,7 +73,7 @@ private struct RootContainerView: View {
 
             if let toast = store.toastMessage {
                 ToastBannerView(message: toast)
-                    .padding(.bottom, store.path.isEmpty ? 88 : 34)
+                    .padding(.bottom, store.path.isEmpty && store.settings.onboardingSeen ? 88 : 34)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .zIndex(10)
             }
@@ -71,6 +81,7 @@ private struct RootContainerView: View {
         .environment(\.recallPalette, palette)
         .environment(\.layoutDirection, direction)
         .tint(palette.primary)
+        .id(store.settings.fontScale ?? 1.0)
     }
 
     @ViewBuilder

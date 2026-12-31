@@ -131,6 +131,29 @@ struct RecallStrings {
     let sortName: String
     let sortScore: String
 
+    let submitJunkTitle: String
+    let submitJunkSub: String
+    let getExamAnswers: String
+    let previewStepByStep: String
+    let recentlyImported: String
+    let extractingAnswers: String
+    let attemptUsingYourEmail: String
+    let attemptAsGuest: String
+    let readyForm2JsonTitle: String
+    let whatWillHappen: String
+    let pasteAnswerKey: String
+    let typeManually: String
+    let review: String
+    let lastAttempt: String
+    let trueFalse: String
+    let hintPrompt: String
+    let showBtn: String
+    let hideBtn: String
+    let yoursBadge: String
+    let hapticTip: String
+    let byQuestionType: String
+    let appLanguageLabel: String
+
     func questionsCount(_ n: Int) -> String {
         isRtl ? "\(n) سؤالاً" : "\(n) questions"
     }
@@ -163,6 +186,10 @@ struct RecallStrings {
         isRtl ? "الأخطاء · \(n)" : "Missed · \(n)"
     }
 
+    func allFilter(_ n: Int) -> String {
+        isRtl ? "الكل \(n)" : "All \(n)"
+    }
+
     func practiceThese(_ n: Int) -> String {
         isRtl ? "تدرّب على هذه الـ \(n)" : "Practice these \(n)"
     }
@@ -190,7 +217,7 @@ struct RecallStrings {
         chipRetries: "Unlimited retries",
         btnImportForm: "Import a form",
         btnAlreadyHaveJson: "{ } I already have a JSON",
-        onboardingFootnote: "One attempt per practice form, saved locally on your iPhone.",
+        onboardingFootnote: "One attempt per practice form, saved locally on your phone.",
         yourExams: "Your exams",
         continueWhereLeftOff: "CONTINUE WHERE YOU LEFT OFF",
         resume: "Resume",
@@ -213,7 +240,7 @@ struct RecallStrings {
         copyAiPromptSub: "Give it to an AI with your exam screenshots",
         writeByHand: "Write one by hand",
         writeByHandSub: "One question, one answer",
-        openJsonFile: "Or open a .json file from Files",
+        openJsonFile: "Or open a .json file from this phone",
         pasteFormLinkTitle: "Paste the form link",
         pasteFormLinkSub: "Paste a public Google Forms link to fetch its questions and answers.",
         pasteBtn: "Paste",
@@ -290,20 +317,42 @@ struct RecallStrings {
         trueBlackSub: "Pure #000000 behind cards, for OLED",
         trueBlackHint: "Switch to Dark or System to enable OLED black",
         languageTitle: "Language",
-        followPhoneLanguage: "Follow iPhone language",
-        savedOfflineSub: "Saved on this device, works offline",
+        followPhoneLanguage: "Follow phone language",
+        savedOfflineSub: "Saved on this phone, works offline",
         exportAll: "Export all",
         clearBtn: "Clear",
         clearDialogTitle: "Clear all saved exams?",
         clearAllConfirm: "Clear all",
-        settingsFooter1: "Recall 1.0 · Native iOS edition",
+        settingsFooter1: "Recall 1.0 · no account, no tracking",
         settingsFooter2: "Built for practice forms, not for tests",
         anyLanguageTitle: "Any language",
-        anyLanguageSub: "Recall follows your iPhone. Or pick a language just for the app.",
+        anyLanguageSub: "Recall follows your phone. Or pick a language just for the app.",
         neverTranslatedNote: "Exam questions are never translated. They stay exactly as written, right to left included.",
         sortRecent: "Recent",
         sortName: "Name",
         sortScore: "Score"
+        submitJunkTitle: "Submit one junk attempt",
+        submitJunkSub: "Same Form2JSON flow: submits once to read View score answers.",
+        getExamAnswers: "Get exam answers",
+        previewStepByStep: "Preview questions step-by-step",
+        recentlyImported: "Recently imported",
+        extractingAnswers: "Extracting answers…",
+        attemptUsingYourEmail: "Attempt 1 of 1 · using your email",
+        attemptAsGuest: "Attempt 1 of 1 · submitted as Guest",
+        readyForm2JsonTitle: "Ready to fetch\nwith Form2JSON logic",
+        whatWillHappen: "WHAT WILL HAPPEN",
+        pasteAnswerKey: "Paste the answer key",
+        typeManually: "Type the answers in myself",
+        review: "Review",
+        lastAttempt: "Last attempt",
+        trueFalse: "True / false",
+        hintPrompt: "Stuck? A hint costs nothing but time.",
+        showBtn: "Show",
+        hideBtn: "Hide",
+        yoursBadge: "YOURS",
+        hapticTip: "A light tap picks the answer, a longer buzz when it's wrong.",
+        byQuestionType: "BY QUESTION TYPE",
+        appLanguageLabel: "APP LANGUAGE",
     )
 
     static let arabic = RecallStrings(
@@ -345,7 +394,7 @@ struct RecallStrings {
         copyAiPromptSub: "أعطها لذكاء اصطناعي مع صور الامتحان",
         writeByHand: "اكتب سؤالاً بيدك",
         writeByHandSub: "سؤال واحد، إجابة واحدة",
-        openJsonFile: "أو افتح ملف .json من الملفات",
+        openJsonFile: "أو افتح ملف .json من هذا الجهاز",
         pasteFormLinkTitle: "الصق رابط النموذج",
         pasteFormLinkSub: "الصق رابط Google Form عام لجلب الأسئلة والإجابات.",
         pasteBtn: "لصق",
@@ -422,13 +471,13 @@ struct RecallStrings {
         trueBlackSub: "أسود نقي خلف البطاقات، لشاشات OLED",
         trueBlackHint: "انتقل إلى داكن أو النظام لتفعيل الأسود الكامل",
         languageTitle: "اللغة",
-        followPhoneLanguage: "اتبع لغة الآيفون",
+        followPhoneLanguage: "اتبع لغة الجهاز",
         savedOfflineSub: "محفوظة على هذا الجهاز، تعمل بلا إنترنت",
         exportAll: "صدّر الكل",
         clearBtn: "مسح",
         clearDialogTitle: "مسح جميع الامتحانات المحفوظة؟",
         clearAllConfirm: "مسح الكل",
-        settingsFooter1: "Recall 1.0 · نسخة iOS أصلية",
+        settingsFooter1: "Recall 1.0 · بلا حساب، بلا تتبع",
         settingsFooter2: "مبني لنماذج التدريب، لا للاختبارات",
         anyLanguageTitle: "أي لغة",
         anyLanguageSub: "Recall يتبع لغة جهازك، أو اختر لغة للتطبيق وحده.",
@@ -436,5 +485,27 @@ struct RecallStrings {
         sortRecent: "الأحدث",
         sortName: "الاسم",
         sortScore: "الدرجة"
+        submitJunkTitle: "إرسال محاولة تجريبية واحدة",
+        submitJunkSub: "بنفس طريقة Form2JSON: إرسال واحد لقراءة إجابات صفحة النتيجة.",
+        getExamAnswers: "جلب إجابات الامتحان",
+        previewStepByStep: "معاينة الأسئلة خطوة بخطوة",
+        recentlyImported: "مستورد حديثاً",
+        extractingAnswers: "جارٍ استخراج الإجابات…",
+        attemptUsingYourEmail: "المحاولة 1 من 1 · باستخدام بريدك",
+        attemptAsGuest: "المحاولة 1 من 1 · أُرسلت كضيف",
+        readyForm2JsonTitle: "جاهز للجلب\nبطريقة Form2JSON",
+        whatWillHappen: "ما سيحدث",
+        pasteAnswerKey: "الصق مفتاح الإجابات",
+        typeManually: "أكتب الإجابات بنفسي",
+        review: "مراجعة",
+        lastAttempt: "آخر محاولة",
+        trueFalse: "صح / خطأ",
+        hintPrompt: "تحتاج تلميحاً؟ التلميح مجاني لكنه يكلّف وقتاً.",
+        showBtn: "أظهر",
+        hideBtn: "إخفاء",
+        yoursBadge: "إجابتك",
+        hapticTip: "نقرة خفيفة تختار الإجابة، واهتزاز أطول عند الخطأ.",
+        byQuestionType: "حسب نوع السؤال",
+        appLanguageLabel: "لغة التطبيق",
     )
 }

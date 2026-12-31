@@ -3,399 +3,492 @@ import SwiftUI
 struct QuizRunnerView: View {
     @EnvironmentObject private var store: RecallStore
     @Environment(\.recallPalette) private var palette
+    @State private var flagged: Set<Int> = []
+    @State private var showHint = false
+
+    private var session: QuizSessionState { store.quizState }
+
+    private var total: Int { max(session.items.count, 1) }
+    private var currentNumber: Int { min(max(session.currentIndex + 1, 1), total) }
 
     var body: some View {
         let s = store.strings
-        let qs = store.quizState
-        let total = qs.items.count
-        let item = qs.currentItem
+        let item = session.currentItem
+        let progress = CGFloat(currentNumber) / CGFloat(total)
 
         VStack(spacing: 0) {
-            // Top bar
-            HStack(spacing: 12) {
-                RecallCircleBackButton(systemName: "xmark") {
+            HStack {
+                Button {
+                    RecallHaptics.lightTap(enabled: store.settings.hapticsEnabled)
                     store.pauseAndExitQuiz()
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(qs.currentIndex + 1) / \(max(1, total))")
-                        .font(.subheadline.weight(.black))
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 17, weight: .regular))
                         .foregroundStyle(palette.ink)
-                    Text(qs.quizTitle)
-                        .font(.caption)
-                        .foregroundStyle(palette.muted)
-                        .lineLimit(1)
+                        .frame(width: 48, height: 48)
+                        .background(palette.subtle)
+                        .clipShape(Circle())
                 }
-                Spacer()
-                if qs.gradableCount > 0 {
-                    RecallStatusPill(
-                        text: "\(qs.correctCount) ✓",
-                        background: palette.limeContainer,
-                        foreground: palette.onLimeContainer
-                    )
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+                .buttonStyle(RecallPressStyle(pressedScale: 0.92))
 
-            // Progress bar
+                Spacer()
+                Text("\(currentNumber) / \(total)")
+                    .font(RecallType.titleMedium)
+                    .foregroundStyle(palette.ink)
+                Spacer()
+
+                let isFlagged = item.map { flagged.contains($0.source.index) } ?? false
+                Button {
+                    RecallHaptics.lightTap(enabled: store.settings.hapticsEnabled)
+                    if let item {
+                        if isFlagged { flagged.remove(item.source.index) }
+                        else { flagged.insert(item.source.index) }
+                    }
+                } label: {
+                    Image(systemName: isFlagged ? "flag.fill" : "flag")
+                        .font(.system(size: 17, weight: .regular))
+                        .foregroundStyle(isFlagged ? palette.onCoralContainer : palette.ink)
+                        .frame(width: 48, height: 48)
+                        .background(isFlagged ? palette.coralContainer : palette.subtle)
+                        .clipShape(Circle())
+                }
+                .buttonStyle(RecallPressStyle(pressedScale: 0.92))
+            }
+
+            Spacer().frame(height: 10)
+
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(palette.subtle)
                     Capsule()
                         .fill(palette.primary)
-                        .frame(width: geo.size.width * CGFloat(qs.currentIndex + 1) / CGFloat(max(1, total)))
-                        .animation(.easeOut(duration: 0.2), value: qs.currentIndex)
+                        .frame(width: geo.size.width * min(max(progress, 0), 1))
                 }
             }
-            .frame(height: 7)
-            .padding(.horizontal, 18)
-            .padding(.bottom, 12)
+            .frame(height: 6)
+            .animation(.spring(response: 0.45, dampingFraction: 0.85), value: currentNumber)
+
+            Spacer().frame(height: 12)
 
             if let item {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        HStack(spacing: 8) {
-                            RecallStatusPill(
-                                text: questionTypeLabel(item.source, s: s),
-                                background: palette.violetSoft,
-                                foreground: palette.onVioletSoft
-                            )
-                            RecallStatusPill(
-                                text: item.isGradable ? s.onePoint : s.unscored,
-                                background: palette.subtle,
-                                foreground: palette.muted
-                            )
-                        }
+                questionBody(item, s: s)
+            } else {
+                Spacer()
+                Text("No questions available.")
+                    .foregroundStyle(palette.muted)
+                Spacer()
+            }
 
-                        BidiText(
-                            text: item.source.question,
-                            font: .title3,
-                            weight: .bold,
-                            color: palette.ink
-                        )
-                        .padding(.vertical, 4)
+            Spacer().frame(height: 8)
 
-                        if QuizEngine.isChoiceBased(item.source) {
-                            let isRtl = BidiHelper.isRtlText(item.source.question) ||
-                                item.displayChoices.contains(where: BidiHelper.isRtlText)
-                            VStack(spacing: 10) {
-                                ForEach(Array(item.displayChoices.enumerated()), id: \.offset) { idx, choice in
-                                    choiceButton(item: item, idx: idx, choice: choice, isRtl: isRtl)
-                                }
-                            }
-                        } else {
-                            let binding = Binding<String>(
-                                get: { store.quizState.currentItem?.userTextAnswer ?? "" },
-                                set: { store.updateShortAnswer($0) }
-                            )
-                            TextField(s.yourAnswerLabel, text: binding)
-                                .disabled(item.isChecked)
-                                .padding(16)
-                                .background(palette.surface)
-                                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                        .stroke(palette.outline, lineWidth: 1.5)
-                                )
-                        }
-
-                        if item.isChecked && store.settings.showAnswerImmediately {
-                            feedbackCard(item: item, s: s)
-                        }
-                    }
-                    .padding(18)
-                    .frame(maxWidth: 720)
-                    .frame(maxWidth: .infinity)
-                }
-
-                // Footer controls
-                VStack(spacing: 10) {
-                    if !item.isChecked {
-                        HStack(spacing: 10) {
-                            if qs.currentIndex > 0 {
-                                Button("Back") { store.goBackQuiz() }
-                                    .buttonStyle(RecallSecondaryButtonStyle())
-                                    .frame(maxWidth: 110)
-                            }
-                            Button(s.checkBtn) {
-                                store.checkCurrentQuestion(giveUp: false)
-                            }
-                            .buttonStyle(RecallPrimaryButtonStyle())
-                            .disabled(!QuizEngine.hasUserInput(item))
-                        }
-                        if item.isGradable {
-                            Button(s.iDontKnow) {
-                                store.checkCurrentQuestion(giveUp: true)
-                            }
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(palette.muted)
-                            .frame(minHeight: 36)
-                        }
-                    } else {
-                        Button(qs.currentIndex + 1 >= total ? s.seeResults : s.nextQuestion) {
-                            store.advanceQuiz()
-                        }
-                        .buttonStyle(RecallPrimaryButtonStyle())
-                    }
-                }
-                .padding(.horizontal, 18)
-                .padding(.vertical, 12)
-                .background(palette.surface)
-                .overlay(Divider(), alignment: .top)
+            if let item {
+                bottomBar(item, s: s)
             }
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .frame(maxWidth: 680)
+        .frame(maxWidth: .infinity)
         .background(palette.background.ignoresSafeArea())
-        .navigationBarHidden(true)
+        .onChange(of: session.currentIndex) { _ in showHint = false }
     }
 
-    private func choiceButton(item: QuizQuestionItem, idx: Int, choice: String, isRtl: Bool) -> some View {
-        let selected = item.userSelections.contains(choice)
-        let showResult = item.isChecked && store.settings.showAnswerImmediately
-        let isCorrectAnswer = item.source.answers.contains { QuizEngine.normalize($0) == QuizEngine.normalize(choice) }
+    // MARK: - Question body
 
-        let bg: Color
-        let border: Color
-        let badgeBg: Color
-        let badgeFg: Color
-        if showResult && isCorrectAnswer {
-            bg = palette.limeContainer
-            border = Color(hex: 0x6EA100)
-            badgeBg = Color(hex: 0x6EA100)
-            badgeFg = .white
-        } else if showResult && selected && !isCorrectAnswer {
-            bg = palette.coralContainer
-            border = palette.onCoralContainer
-            badgeBg = palette.onCoralContainer
-            badgeFg = .white
-        } else if selected {
-            bg = palette.violetSoft
-            border = palette.primary
-            badgeBg = palette.primary
-            badgeFg = .white
-        } else {
-            bg = palette.surface
-            border = palette.outline
-            badgeBg = palette.subtle
-            badgeFg = palette.ink
+    private func questionBody(_ item: QuizQuestionItem, s: RecallStrings) -> some View {
+        let isTF = isTrueFalse(item)
+        let isChoice = QuizEngine.isChoiceBased(item.source)
+        let isMulti = QuizEngine.isMultiSelect(item.source)
+        let questionIsRtl = BidiHelper.isRtlText(item.source.question) ||
+            item.displayChoices.contains { BidiHelper.isRtlText($0) }
+        let expected = Set(item.source.answers.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() })
+        let hasHint = !(item.source.feedback ?? "").isEmpty
+
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) {
+                    Text(typeBadge(item, s: s))
+                        .font(RecallType.labelMedium)
+                        .foregroundStyle(isTF ? palette.onLimeContainer : palette.onVioletSoft)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 5)
+                        .background(isTF ? palette.limeContainer : palette.violetSoft)
+                        .clipShape(Capsule())
+                    Text(item.isGradable ? s.onePoint : s.unscored)
+                        .font(RecallType.labelMedium)
+                        .foregroundStyle(palette.muted)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 5)
+                        .background(palette.subtle)
+                        .clipShape(Capsule())
+                }
+
+                BidiText(
+                    text: item.source.question,
+                    font: RecallType.headlineSmall,
+                    color: palette.ink
+                )
+                .padding(.top, 4)
+                .padding(.bottom, 6)
+
+                if isChoice {
+                    ForEach(Array(item.displayChoices.enumerated()), id: \.offset) { idx, choice in
+                        optionCard(
+                            item: item,
+                            idx: idx,
+                            choice: choice,
+                            isTF: isTF,
+                            isMulti: isMulti,
+                            questionIsRtl: questionIsRtl,
+                            expected: expected,
+                            s: s
+                        )
+                    }
+                } else {
+                    textAnswerField(item, questionIsRtl: questionIsRtl, s: s)
+                }
+
+                if isTF && !item.isChecked && store.settings.hapticsEnabled {
+                    HStack(spacing: 8) {
+                        Image(systemName: "iphone.radiowaves.left.and.right")
+                            .font(.system(size: 14, weight: .regular))
+                            .foregroundStyle(palette.muted)
+                        Text(s.hapticTip)
+                            .font(RecallType.bodySmall)
+                            .foregroundStyle(palette.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.top, 4)
+                    .padding(.leading, 4)
+                }
+
+                if !item.isChecked {
+                    hintStrip(item, s: s)
+                } else if store.settings.showAnswerImmediately {
+                    whyCard(item, s: s, hasHint: hasHint)
+                }
+            }
+            .padding(.top, 6)
+            .padding(.bottom, 20)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
 
-        let letter: String = isRtl
-            ? BidiHelper.arabicChoiceLetter(idx)
-            : String(UnicodeScalar(0x41 + (idx % 26)) ?? "A")
+    private func optionCard(
+        item: QuizQuestionItem,
+        idx: Int,
+        choice: String,
+        isTF: Bool,
+        isMulti: Bool,
+        questionIsRtl: Bool,
+        expected: Set<String>,
+        s: RecallStrings
+    ) -> some View {
+        let isSelected = item.userSelections.contains { $0.caseInsensitiveCompare(choice) == .orderedSame }
+        let isCorrectOption = expected.contains(choice.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
+        let isRevealed = item.isChecked && store.settings.showAnswerImmediately
+        let isCorrectHighlight = isRevealed && item.isGradable && isCorrectOption
+        let isWrongSelected = isRevealed && item.isGradable && isSelected && !isCorrectOption
+        let forceRtl = questionIsRtl || BidiHelper.isRtlText(choice)
+
+        let bg: Color = isCorrectHighlight ? palette.limeContainer
+            : (isWrongSelected ? palette.coralContainer
+               : (isSelected && !isTF ? palette.primary : palette.surface))
+        let border: Color = isCorrectHighlight ? palette.lime
+            : (isWrongSelected ? palette.coral : (isSelected ? palette.primary : palette.outline))
+        let textColor: Color = isCorrectHighlight ? palette.onLimeContainer
+            : (isWrongSelected ? palette.onCoralContainer
+               : (isSelected && !isTF ? .white
+                  : (isRevealed && !isSelected && !isCorrectOption ? palette.muted.opacity(0.72) : palette.ink)))
+        let badgeBg: Color = isCorrectHighlight ? palette.lime
+            : (isWrongSelected ? palette.coral
+               : (isSelected && !isTF ? Color.white.opacity(0.22)
+                  : (isSelected && isTF ? palette.violetSoft : palette.subtle)))
+        let badgeFg: Color = isCorrectHighlight ? palette.onLimeContainer
+            : (isWrongSelected ? palette.onCoralContainer
+               : (isSelected && !isTF ? .white
+                  : (isSelected && isTF ? palette.onVioletSoft : palette.muted)))
+
+        let label: String? = isTF ? nil
+            : (questionIsRtl || BidiHelper.isRtlText(choice)
+               ? BidiHelper.arabicChoiceLetter(idx)
+               : String(UnicodeScalar(UInt8(65 + idx % 26))))
 
         return Button {
-            store.toggleChoice(choice)
+            guard !item.isChecked else { return }
+            RecallHaptics.lightTap(enabled: store.settings.hapticsEnabled)
+            if isMulti { store.toggleChoice(choice) } else {
+                store.toggleChoice(choice)
+            }
         } label: {
-            HStack(spacing: 12) {
-                Text(letter)
-                    .font(.caption.weight(.black))
-                    .foregroundStyle(badgeFg)
-                    .frame(width: 32, height: 32)
-                    .background(badgeBg)
-                    .clipShape(Circle())
-                BidiText(text: choice, font: .subheadline, weight: selected ? .semibold : .regular, color: palette.ink)
+            HStack(spacing: 14) {
+                Group {
+                    if isTF {
+                        Image(systemName: isPositiveTrue(choice) ? "checkmark" : "xmark")
+                            .font(.system(size: 18, weight: .semibold))
+                    } else {
+                        Text(label ?? "")
+                            .font(RecallType.titleSmall)
+                    }
+                }
+                .foregroundStyle(badgeFg)
+                .frame(width: isTF ? 42 : 36, height: isTF ? 42 : 36)
+                .background(badgeBg)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+                BidiText(
+                    text: choice,
+                    font: isTF ? RecallType.titleMedium : RecallType.bodyLarge,
+                    color: textColor
+                )
+                .environment(\.layoutDirection, forceRtl ? .rightToLeft : .leftToRight)
+
+                if isCorrectHighlight {
+                    HStack(spacing: 4) {
+                        Text(s.correctBadge)
+                            .font(RecallType.labelSmall)
+                            .foregroundStyle(palette.onLimeContainer)
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 17, weight: .regular))
+                            .foregroundStyle(palette.onLimeContainer)
+                    }
+                } else if isWrongSelected {
+                    HStack(spacing: 4) {
+                        Text(s.yoursBadge)
+                            .font(RecallType.labelSmall)
+                            .foregroundStyle(palette.onCoralContainer)
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 17, weight: .regular))
+                            .foregroundStyle(palette.onCoralContainer)
+                    }
+                } else if isSelected && !isRevealed {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 19, weight: .regular))
+                        .foregroundStyle(isTF ? palette.primary : Color.white)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, isTF ? 18 : 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(bg)
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .stroke(border, lineWidth: (isSelected || isCorrectHighlight || isWrongSelected) ? 2 : 1)
+            )
+        }
+        .buttonStyle(RecallPressStyle(pressedScale: 0.975))
+    }
+
+    private func textAnswerField(_ item: QuizQuestionItem, questionIsRtl: Bool, s: RecallStrings) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(s.yourAnswerLabel)
+                    .font(RecallType.bodySmall)
+                    .foregroundStyle(palette.muted)
+                TextField("…", text: Binding(
+                    get: { item.userTextAnswer },
+                    set: { if !item.isChecked { store.updateShortAnswer($0) } }
+                ))
+                .font(RecallType.bodyLarge)
+                .foregroundStyle(palette.ink)
+                .textInputAutocapitalization(.never)
+                .disabled(item.isChecked)
+                .environment(\.layoutDirection, questionIsRtl ? .rightToLeft : .leftToRight)
             }
             .padding(14)
-            .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
-            .background(bg)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(palette.surface)
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(border, lineWidth: selected || (showResult && isCorrectAnswer) ? 2 : 1)
+                    .stroke(palette.outline, lineWidth: 1)
             )
+
+            if item.isChecked && store.settings.showAnswerImmediately && item.isGradable {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(s.correctBadge)
+                        .font(RecallType.labelSmall)
+                        .foregroundStyle(palette.onLimeContainer)
+                    BidiText(
+                        text: item.source.answers.joined(separator: " / "),
+                        font: RecallType.bodyLarge,
+                        color: palette.onLimeContainer
+                    )
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(palette.limeContainer)
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .stroke(palette.lime, lineWidth: 1.5)
+                )
+            }
         }
-        .buttonStyle(.plain)
-        .disabled(item.isChecked)
     }
 
-    private func feedbackCard(item: QuizQuestionItem, s: RecallStrings) -> some View {
-        let isOk = item.isCorrect == true
-        return VStack(alignment: .leading, spacing: 6) {
-            if !item.isGradable {
-                Text("Recorded (ungraded question)")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(palette.onSkyContainer)
-            } else if isOk {
-                Label(s.correctBadge, systemImage: "checkmark.circle.fill")
-                    .font(.caption.weight(.black))
-                    .foregroundStyle(palette.onLimeContainer)
-            } else {
-                Text("\(s.correctBadge): \(item.source.answers.joined(separator: ", "))")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(palette.onCoralContainer)
+    private func hintStrip(_ item: QuizQuestionItem, s: RecallStrings) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "lightbulb")
+                .font(.system(size: 16, weight: .regular))
+                .foregroundStyle(palette.muted)
+            BidiText(
+                text: showHint
+                    ? ((item.source.feedback?.isEmpty == false ? item.source.feedback! : s.hintPrompt))
+                    : s.hintPrompt,
+                font: RecallType.bodySmall,
+                color: palette.muted
+            )
+            Button {
+                RecallHaptics.lightTap(enabled: store.settings.hapticsEnabled)
+                showHint.toggle()
+            } label: {
+                Text(showHint ? s.hideBtn : s.showBtn)
+                    .font(RecallType.labelLarge)
+                    .foregroundStyle(palette.primary)
             }
-            if let why = item.source.feedback, !why.isEmpty {
-                BidiText(text: "\(s.whyLabel): \(why)", font: .caption, color: palette.ink)
-            }
-            if !isOk && item.isGradable {
-                Text(s.wrongSavedNote)
-                    .font(.caption2)
-                    .foregroundStyle(palette.muted)
-            }
+            .buttonStyle(.plain)
         }
-        .padding(16)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(item.isGradable ? (isOk ? palette.limeContainer : palette.coralContainer) : palette.skyContainer)
+        .background(palette.subtle)
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
-    private func questionTypeLabel(_ q: ExtractedQuestionJson, s: RecallStrings) -> String {
-        if QuizEngine.isMultiSelect(q) { return s.multiSelect }
-        if QuizEngine.isChoiceBased(q) { return s.multipleChoice }
-        return s.shortAnswer
+    private func whyCard(_ item: QuizQuestionItem, s: RecallStrings, hasHint: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: "lightbulb")
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundStyle(palette.primary)
+                Text(s.whyLabel)
+                    .font(RecallType.labelSmall)
+                    .foregroundStyle(palette.primary)
+            }
+            BidiText(
+                text: hasHint
+                    ? (item.source.feedback ?? "")
+                    : (item.isGradable ? item.source.answers.joined(separator: ", ") : s.unscored),
+                font: RecallType.bodyMedium,
+                color: palette.ink
+            )
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(palette.outline, lineWidth: 1)
+        )
     }
-}
 
-struct QuizResultsView: View {
-    @EnvironmentObject private var store: RecallStore
-    @Environment(\.recallPalette) private var palette
+    // MARK: - Bottom bar
 
-    var body: some View {
-        let s = store.strings
-        let qs = store.quizState
-        let missed = store.lastRunMissedItems
+    private func bottomBar(_ item: QuizQuestionItem, s: RecallStrings) -> some View {
+        let hasInput = QuizEngine.hasUserInput(item)
+        let isLast = session.currentIndex >= session.items.count - 1
+        let isTF = isTrueFalse(item)
 
-        ScrollView {
-            VStack(spacing: 18) {
-                RecallHeroCard {
-                    VStack(spacing: 8) {
-                        if store.lastRunIsPersonalBest {
-                            RecallStatusPill(
-                                text: s.personalBest,
-                                background: RecallColors.acidLime,
-                                foreground: RecallColors.acidLimeInk,
-                                systemImage: "trophy.fill"
-                            )
-                        }
-                        Text("\(store.lastRunScorePct)%")
-                            .font(.system(size: 64, weight: .black, design: .rounded))
-                            .foregroundStyle(.white)
-                        Text(qs.quizTitle)
-                            .font(.headline.weight(.semibold))
-                            .foregroundStyle(.white.opacity(0.9))
-                            .multilineTextAlignment(.center)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                }
-
+        return VStack(spacing: 8) {
+            if !item.isChecked {
                 HStack(spacing: 10) {
-                    miniStat(s.timeLabel, "\(qs.elapsedSeconds)s")
-                    miniStat(s.answeredLabel, "\(qs.correctCount)/\(qs.gradableCount)")
-                    miniStat(s.missedLabel, "\(missed.count)")
-                }
-
-                if !missed.isEmpty {
-                    Button(s.reviewMissedBtn(missed.count)) {
-                        store.push(.quizMissed)
-                    }
-                    .buttonStyle(RecallPrimaryButtonStyle(fill: palette.coralContainer, ink: palette.onCoralContainer))
-
-                    Button(s.retryMissedBtn(missed.count)) {
-                        let idxs = Set(missed.map { $0.source.index })
-                        store.startQuiz(customIndices: idxs)
-                    }
-                    .buttonStyle(RecallSecondaryButtonStyle())
-                }
-
-                Button(s.practiceAgain) {
-                    store.startQuiz(onlyMissed: false)
-                }
-                .buttonStyle(RecallPrimaryButtonStyle())
-
-                Button(s.backToExam) {
-                    store.path = [.examDetail]
-                }
-                .buttonStyle(RecallSecondaryButtonStyle())
-            }
-            .padding(20)
-            .frame(maxWidth: 640)
-            .frame(maxWidth: .infinity)
-        }
-        .background(palette.background.ignoresSafeArea())
-        .navigationBarHidden(true)
-    }
-
-    private func miniStat(_ label: String, _ value: String) -> some View {
-        RecallCard(padding: 14) {
-            VStack(spacing: 4) {
-                Text(value)
-                    .font(.title3.weight(.black))
-                    .foregroundStyle(palette.ink)
-                Text(label)
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(palette.muted)
-            }
-            .frame(maxWidth: .infinity)
-        }
-    }
-}
-
-struct QuizMissedView: View {
-    @EnvironmentObject private var store: RecallStore
-    @Environment(\.recallPalette) private var palette
-
-    var body: some View {
-        let s = store.strings
-        let missed = store.lastRunMissedItems
-
-        VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                RecallCircleBackButton { store.pop() }
-                Text(s.missedTitle(missed.count))
-                    .font(.headline.weight(.bold))
-                    .foregroundStyle(palette.ink)
-                Spacer()
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-
-            ScrollView {
-                VStack(spacing: 12) {
-                    ForEach(missed) { item in
-                        RecallCard(padding: 16) {
-                            VStack(alignment: .leading, spacing: 10) {
-                                BidiText(text: item.source.question, font: .subheadline, weight: .bold, color: palette.ink)
-                                let yours = item.userSelections.isEmpty ? item.userTextAnswer : item.userSelections.joined(separator: ", ")
-                                HStack {
-                                    Text(s.youBox)
-                                        .font(.caption2.weight(.black))
-                                        .foregroundStyle(palette.onCoralContainer)
-                                    BidiText(text: yours.isEmpty ? "—" : yours, font: .caption, color: palette.onCoralContainer)
-                                }
-                                .padding(10)
-                                .background(palette.coralContainer)
-                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-
-                                HStack {
-                                    Text(s.correctBadge)
-                                        .font(.caption2.weight(.black))
-                                        .foregroundStyle(palette.onLimeContainer)
-                                    BidiText(text: item.source.answers.joined(separator: ", "), font: .caption, weight: .semibold, color: palette.onLimeContainer)
-                                }
-                                .padding(10)
-                                .background(palette.limeContainer)
-                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-
-                                if let why = item.source.feedback, !why.isEmpty {
-                                    BidiText(text: "\(s.whyQuestion) \(why)", font: .caption, color: palette.muted)
-                                }
-                            }
+                    if !isTF {
+                        Button {
+                            RecallHaptics.errorBuzz(enabled: store.settings.hapticsEnabled)
+                            store.checkCurrentQuestion(giveUp: true)
+                        } label: {
+                            Text(s.iDontKnow)
+                                .font(RecallType.titleMedium)
+                                .frame(maxWidth: .infinity, minHeight: 54)
+                                .foregroundStyle(palette.ink)
+                                .overlay(Capsule().stroke(palette.outline, lineWidth: 1))
                         }
+                        .buttonStyle(RecallPressStyle())
                     }
 
-                    Button(s.practiceThese(missed.count)) {
-                        let idxs = Set(missed.map { $0.source.index })
-                        store.startQuiz(customIndices: idxs)
+                    Button {
+                        let expected = QuizEngine.evaluateAnswer(item)
+                        if expected == false {
+                            RecallHaptics.errorBuzz(enabled: store.settings.hapticsEnabled)
+                        } else if expected == true {
+                            RecallHaptics.success(enabled: store.settings.hapticsEnabled)
+                        } else {
+                            RecallHaptics.lightTap(enabled: store.settings.hapticsEnabled)
+                        }
+                        store.checkCurrentQuestion()
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text(s.checkBtn)
+                                .font(RecallType.titleMedium)
+                            Image(systemName: "arrow.right")
+                                .font(.system(size: 16, weight: .semibold))
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 54)
+                        .foregroundStyle(Color.white)
+                        .background(palette.primary.opacity(hasInput || !item.isGradable ? 1 : 0.4))
+                        .clipShape(Capsule())
                     }
-                    .buttonStyle(RecallPrimaryButtonStyle())
+                    .buttonStyle(RecallPressStyle())
+                    .disabled(!(hasInput || !item.isGradable))
                 }
-                .padding(18)
-                .frame(maxWidth: 720)
-                .frame(maxWidth: .infinity)
+            } else {
+                Button {
+                    RecallHaptics.lightTap(enabled: store.settings.hapticsEnabled)
+                    if isLast {
+                        store.finishQuiz()
+                    } else {
+                        store.advanceQuiz()
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(isLast ? s.seeResults : s.nextQuestion)
+                            .font(RecallType.titleMedium)
+                        Image(systemName: "arrow.right")
+                            .font(.system(size: 16, weight: .semibold))
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .foregroundStyle(Color.white)
+                    .background(palette.primary)
+                    .clipShape(Capsule())
+                }
+                .buttonStyle(RecallPressStyle())
+
+                if item.isCorrect == false {
+                    Text(s.wrongSavedNote)
+                        .font(RecallType.bodySmall)
+                        .foregroundStyle(palette.muted)
+                }
             }
         }
-        .background(palette.background.ignoresSafeArea())
-        .navigationBarHidden(true)
+        .padding(.bottom, 12)
+    }
+
+    // MARK: - Helpers
+
+    private func isTrueFalse(_ item: QuizQuestionItem) -> Bool {
+        let choices = item.displayChoices
+        guard choices.count == 2 else { return false }
+        let lower = choices.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+        let hasTrue = lower.contains { $0 == "true" || $0 == "صح" || $0 == "yes" }
+        let hasFalse = lower.contains { $0 == "false" || $0 == "خطأ" || $0 == "no" }
+        return hasTrue && hasFalse
+    }
+
+    private func isPositiveTrue(_ choice: String) -> Bool {
+        let lower = choice.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return lower == "true" || lower == "صح" || lower == "yes"
+    }
+
+    private func typeBadge(_ item: QuizQuestionItem, s: RecallStrings) -> String {
+        if isTrueFalse(item) { return s.trueFalse }
+        switch item.source.type {
+        case QuestionType.checkboxes.rawValue: return s.multiSelect
+        case QuestionType.multipleChoice.rawValue, QuestionType.dropdown.rawValue: return s.multipleChoice
+        case QuestionType.shortAnswer.rawValue, QuestionType.paragraph.rawValue: return s.shortAnswer
+        default: return s.multipleChoice
+        }
     }
 }

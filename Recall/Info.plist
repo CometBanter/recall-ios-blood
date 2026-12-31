@@ -25,6 +25,12 @@
 		<string>en</string>
 		<string>ar</string>
 	</array>
+	<key>UIAppFonts</key>
+	<array>
+		<string>space_grotesk.ttf</string>
+		<string>inter.ttf</string>
+		<string>jetbrains_mono.ttf</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

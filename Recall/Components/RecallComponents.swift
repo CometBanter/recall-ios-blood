@@ -1,35 +1,58 @@
 import SwiftUI
 
+// MARK: - Press feedback (mirrors Android bouncePressScale)
+
+struct RecallPressStyle: ButtonStyle {
+    var pressedScale: CGFloat = 0.965
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? pressedScale : 1.0)
+            .animation(.spring(response: 0.28, dampingFraction: 0.6), value: configuration.isPressed)
+    }
+}
+
+// MARK: - Hero card
+
+/// Signature Recall gradient hero card with the translucent ambient orbs from the PDF.
 struct RecallHeroCard<Content: View>: View {
     @Environment(\.recallPalette) private var palette
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
+        ZStack {
             LinearGradient(
                 colors: [palette.heroStart, palette.heroEnd],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
-            Circle()
-                .fill(palette.heroOrb.opacity(0.32))
-                .frame(width: 190, height: 190)
-                .offset(x: 64, y: -72)
-            Circle()
-                .fill(RecallColors.acidLime.opacity(0.18))
-                .frame(width: 120, height: 120)
-                .offset(x: -180, y: 120)
+            GeometryReader { geo in
+                let minSide = min(geo.size.width, geo.size.height)
+                ZStack {
+                    Circle()
+                        .fill(palette.heroOrb.opacity(0.34))
+                        .frame(width: minSide * 1.44, height: minSide * 1.44)
+                        .position(x: geo.size.width * 0.92, y: geo.size.height * 0.85)
+                    Circle()
+                        .fill(Color.white.opacity(0.08))
+                        .frame(width: minSide * 0.84, height: minSide * 0.84)
+                        .position(x: geo.size.width * 0.86, y: geo.size.height * 0.14)
+                }
+            }
             content()
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(22)
+                .padding(20)
         }
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
     }
 }
 
+// MARK: - Card
+
 struct RecallCard<Content: View>: View {
     @Environment(\.recallPalette) private var palette
     var padding: CGFloat = 18
+    var corner: CGFloat = 22
     @ViewBuilder let content: () -> Content
 
     var body: some View {
@@ -37,34 +60,168 @@ struct RecallCard<Content: View>: View {
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(palette.surface)
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                RoundedRectangle(cornerRadius: corner, style: .continuous)
                     .stroke(palette.outline, lineWidth: 1)
             )
     }
 }
 
+// MARK: - Score ring
+
+struct RecallScoreRing: View {
+    @Environment(\.recallPalette) private var palette
+    let percentage: Int
+    var subtitle: String? = nil
+    var useLimeAccent: Bool = true
+    var onDarkSurface: Bool = false
+    var size: CGFloat = 96
+    var strokeWidth: CGFloat = 9
+
+    @State private var progress: CGFloat = 0
+
+    var body: some View {
+        let arc = useLimeAccent ? palette.lime : palette.primary
+        let track = onDarkSurface ? Color.white.opacity(0.24) : palette.subtle
+        let textColor = onDarkSurface ? Color.white : palette.ink
+        let subColor = onDarkSurface ? Color.white.opacity(0.84) : palette.muted
+
+        ZStack {
+            Circle()
+                .stroke(track, style: StrokeStyle(lineWidth: strokeWidth, lineCap: .round))
+            Circle()
+                .trim(from: 0, to: max(0.001, progress))
+                .stroke(arc, style: StrokeStyle(lineWidth: strokeWidth, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            VStack(spacing: 0) {
+                Text("\(Int((progress * 100).rounded()))%")
+                    .font(size >= 120 ? RecallType.displaySmall : RecallType.titleMedium)
+                    .foregroundStyle(textColor)
+                if let subtitle, !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(RecallType.labelSmall)
+                        .foregroundStyle(subColor)
+                        .lineLimit(1)
+                }
+            }
+        }
+        .frame(width: size, height: size)
+        .onAppear { animate() }
+        .onChange(of: percentage) { _ in animate() }
+    }
+
+    private func animate() {
+        withAnimation(.spring(response: 0.85, dampingFraction: 0.82)) {
+            progress = CGFloat(min(max(percentage, 0), 100)) / 100
+        }
+    }
+}
+
+// MARK: - Circle back button
+
 struct RecallCircleBackButton: View {
     @Environment(\.recallPalette) private var palette
-    var systemName: String = "chevron.backward"
-    let action: () -> Void
+    var action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: systemName)
-                .font(.system(size: 16, weight: .semibold))
+            Image(systemName: "arrow.left")
+                .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(palette.ink)
-                .frame(width: 44, height: 44)
-                .background(palette.surface)
+                .frame(width: 48, height: 48)
+                .background(palette.subtle)
                 .clipShape(Circle())
-                .overlay(Circle().stroke(palette.outline, lineWidth: 1))
         }
-        .frame(minWidth: 48, minHeight: 48)
-        .contentShape(Circle())
+        .buttonStyle(RecallPressStyle(pressedScale: 0.92))
         .accessibilityLabel("Back")
     }
 }
+
+// MARK: - Step dots
+
+struct RecallStepDots: View {
+    @Environment(\.recallPalette) private var palette
+    let currentStep: Int
+    var totalSteps: Int = 3
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(0..<totalSteps, id: \.self) { i in
+                Capsule()
+                    .fill(i <= currentStep ? palette.primary : palette.outline)
+                    .frame(width: i == currentStep ? 26 : 18, height: 5)
+                    .animation(.spring(response: 0.4, dampingFraction: 0.8), value: currentStep)
+            }
+        }
+    }
+}
+
+// MARK: - Category icon
+
+struct RecallCategoryIcon: View {
+    @Environment(\.recallPalette) private var palette
+    let title: String
+    var size: CGFloat = 48
+
+    private var spec: (bg: Color, tint: Color, icon: String) {
+        let lower = title.lowercased()
+        if lower.contains("chem") || lower.contains("bio") || lower.contains("كيمياء") {
+            return (palette.limeContainer, palette.onLimeContainer, "flask")
+        }
+        if lower.contains("math") || lower.contains("alg") || lower.contains("calc") || lower.contains("رياض") {
+            return (palette.violetSoft, palette.onVioletSoft, "function")
+        }
+        if lower.contains("phys") || lower.contains("فيزياء") {
+            return (palette.violetSoft, palette.onVioletSoft, "bolt")
+        }
+        if lower.contains("lang") || lower.contains("arab") || lower.contains("دراسات") || lower.contains("english") {
+            return (palette.coralContainer, palette.onCoralContainer, "translate")
+        }
+        if lower.contains("geo") || lower.contains("german") || lower.contains("hist") || lower.contains("world") {
+            return (palette.skyContainer, palette.onSkyContainer, "globe")
+        }
+        if lower.contains("code") || lower.contains("comp") || lower.contains("stat") {
+            return (palette.skyContainer, palette.onSkyContainer, "x.squareroot")
+        }
+        let bucket = Int(title.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0x7FFFFFFF } % 4)
+        switch bucket {
+        case 0: return (palette.limeContainer, palette.onLimeContainer, "book.closed")
+        case 1: return (palette.violetSoft, palette.onVioletSoft, "bolt")
+        case 2: return (palette.skyContainer, palette.onSkyContainer, "globe")
+        default: return (palette.coralContainer, palette.onCoralContainer, "translate")
+        }
+    }
+
+    var body: some View {
+        let s = spec
+        Image(systemName: s.icon)
+            .font(.system(size: size * 0.44, weight: .regular))
+            .foregroundStyle(s.tint)
+            .frame(width: size, height: size)
+            .background(s.bg)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+}
+
+// MARK: - Logo mark
+
+struct RecallLogoMark: View {
+    @Environment(\.recallPalette) private var palette
+    var size: CGFloat = 48
+
+    var body: some View {
+        Image(systemName: "bolt.fill")
+            .font(.system(size: size * 0.5, weight: .regular))
+            .foregroundStyle(palette.lime)
+            .frame(width: size, height: size)
+            .background(Color(hex: 0x161510))
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.32, style: .continuous))
+            .accessibilityLabel("Recall logo")
+    }
+}
+
+// MARK: - Status pill
 
 struct RecallStatusPill: View {
     let text: String
@@ -79,7 +236,7 @@ struct RecallStatusPill: View {
                     .font(.system(size: 11, weight: .bold))
             }
             Text(text)
-                .font(.caption.weight(.bold))
+                .font(RecallType.labelSmall)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
@@ -89,195 +246,120 @@ struct RecallStatusPill: View {
     }
 }
 
+// MARK: - Button styles
+
 struct RecallPrimaryButtonStyle: ButtonStyle {
     @Environment(\.recallPalette) private var palette
     var fill: Color? = nil
     var ink: Color = .white
+    var height: CGFloat = 52
+    var corner: CGFloat = 26
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.subheadline.weight(.bold))
+            .font(RecallType.titleMedium)
             .foregroundStyle(ink)
-            .frame(maxWidth: .infinity, minHeight: 52)
+            .frame(maxWidth: .infinity, minHeight: height)
             .padding(.horizontal, 18)
-            .background((fill ?? palette.primary).opacity(configuration.isPressed ? 0.85 : 1.0))
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .scaleEffect(configuration.isPressed ? 0.985 : 1.0)
-            .animation(.easeOut(duration: 0.14), value: configuration.isPressed)
+            .background((fill ?? palette.primary).opacity(configuration.isPressed ? 0.88 : 1.0))
+            .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+            .scaleEffect(configuration.isPressed ? 0.98 : 1.0)
+            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
     }
 }
 
 struct RecallSecondaryButtonStyle: ButtonStyle {
     @Environment(\.recallPalette) private var palette
+    var height: CGFloat = 50
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.subheadline.weight(.semibold))
+            .font(RecallType.titleMedium)
             .foregroundStyle(palette.ink)
-            .frame(maxWidth: .infinity, minHeight: 50)
+            .frame(maxWidth: .infinity, minHeight: height)
             .padding(.horizontal, 16)
             .background(palette.subtle.opacity(configuration.isPressed ? 0.7 : 1.0))
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(palette.outline, lineWidth: 1)
-            )
+            .clipShape(Capsule())
     }
 }
+
+// MARK: - Floating pill nav bar (4 tabs)
 
 struct RecallFloatingTabBar: View {
     @Environment(\.recallPalette) private var palette
     let activeTab: PrimaryTab
     let strings: RecallStrings
+    var hapticsEnabled: Bool = true
     let onSelect: (PrimaryTab) -> Void
 
+    private struct Dest {
+        let tab: PrimaryTab
+        let label: String
+        let icon: String
+        let idleIcon: String
+    }
+
+    private var destinations: [Dest] {
+        [
+            Dest(tab: .library, label: strings.navLibrary, icon: "book.closed.fill", idleIcon: "book.closed"),
+            Dest(tab: .importTab, label: strings.navImport, icon: "arrow.down.circle.fill", idleIcon: "arrow.down.circle"),
+            Dest(tab: .progress, label: strings.navProgress, icon: "chart.line.uptrend.xyaxis", idleIcon: "chart.line.uptrend.xyaxis"),
+            Dest(tab: .settings, label: strings.navSettings, icon: "gearshape.fill", idleIcon: "gearshape"),
+        ]
+    }
+
     var body: some View {
-        HStack(spacing: 4) {
-            tabItem(.library, title: strings.navLibrary, icon: "books.vertical.fill", idleIcon: "books.vertical")
-            tabItem(.importTab, title: strings.navImport, icon: "plus.circle.fill", idleIcon: "plus.circle")
-            tabItem(.progress, title: strings.navProgress, icon: "chart.bar.fill", idleIcon: "chart.bar")
-            tabItem(.settings, title: strings.navSettings, icon: "gearshape.fill", idleIcon: "gearshape")
+        HStack(spacing: 0) {
+            ForEach(destinations, id: \.label) { dest in
+                item(dest)
+            }
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
-        .background(palette.surface.opacity(0.96))
-        .clipShape(Capsule())
-        .overlay(Capsule().stroke(palette.outline, lineWidth: 1))
-        .shadow(color: Color.black.opacity(palette.isDark ? 0.35 : 0.08), radius: 18, x: 0, y: 8)
-        .padding(.horizontal, 18)
-        .padding(.bottom, 8)
+        .frame(maxWidth: .infinity)
+        .background(palette.surface.opacity(palette.isTrueBlack ? 0.98 : 0.96))
+        .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 32, style: .continuous)
+                .stroke(palette.outline, lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(palette.isTrueBlack ? 0 : (palette.isDark ? 0.35 : 0.10)), radius: 10, x: 0, y: 4)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 10)
     }
 
     @ViewBuilder
-    private func tabItem(_ tab: PrimaryTab, title: String, icon: String, idleIcon: String) -> some View {
-        let selected = activeTab == tab
+    private func item(_ dest: Dest) -> some View {
+        let selected = activeTab == dest.tab
         Button {
-            onSelect(tab)
+            if !selected && hapticsEnabled { RecallHaptics.lightTap(enabled: true) }
+            onSelect(dest.tab)
         } label: {
-            VStack(spacing: 3) {
-                Image(systemName: selected ? icon : idleIcon)
-                    .font(.system(size: 18, weight: .semibold))
-                Text(title)
-                    .font(.caption2.weight(selected ? .bold : .medium))
+            VStack(spacing: 2) {
+                Image(systemName: selected ? dest.icon : dest.idleIcon)
+                    .font(.system(size: 19, weight: .regular))
+                    .foregroundStyle(selected ? palette.onVioletSoft : palette.muted)
+                    .frame(width: 56, height: 32)
+                    .background(selected ? palette.violetSoft : Color.clear)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                Text(dest.label)
+                    .font(RecallType.labelSmall)
+                    .foregroundStyle(selected ? palette.ink : palette.muted)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
-            .foregroundStyle(selected ? palette.primary : palette.muted)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(selected ? palette.violetSoft : Color.clear)
-            .clipShape(Capsule())
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
+        .buttonStyle(RecallPressStyle(pressedScale: 0.94))
+        .accessibilityLabel(dest.label)
     }
 }
 
-struct ManualAnswerSheet: View {
-    @Environment(\.recallPalette) private var palette
-    @Environment(\.dismiss) private var dismiss
-
-    let question: ExtractedQuestionJson
-    let onSave: ([String]) -> Void
-
-    @State private var selectedChoices: Set<String> = []
-    @State private var typedAnswer: String = ""
-
-    private var hasChoices: Bool {
-        !question.choices.isEmpty &&
-            question.type != QuestionType.shortAnswer.rawValue &&
-            question.type != QuestionType.paragraph.rawValue
-    }
-
-    private var isMulti: Bool {
-        question.type == QuestionType.checkboxes.rawValue || question.type == QuestionType.checkboxGrid.rawValue
-    }
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    BidiText(text: question.question, font: .headline, weight: .bold, color: palette.ink)
-
-                    if hasChoices {
-                        VStack(spacing: 10) {
-                            ForEach(question.choices, id: \.self) { choice in
-                                let picked = selectedChoices.contains(choice)
-                                Button {
-                                    if isMulti {
-                                        if picked { selectedChoices.remove(choice) }
-                                        else { selectedChoices.insert(choice) }
-                                    } else {
-                                        selectedChoices = [choice]
-                                    }
-                                } label: {
-                                    HStack(spacing: 12) {
-                                        Image(systemName: picked
-                                              ? (isMulti ? "checkmark.square.fill" : "checkmark.circle.fill")
-                                              : (isMulti ? "square" : "circle"))
-                                            .foregroundStyle(picked ? palette.primary : palette.muted)
-                                        BidiText(text: choice, font: .subheadline, weight: picked ? .semibold : .regular, color: palette.ink)
-                                    }
-                                    .padding(14)
-                                    .background(picked ? palette.violetSoft : palette.surface)
-                                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                            .stroke(picked ? palette.primary : palette.outline, lineWidth: 1.5)
-                                    )
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    } else {
-                        TextField("Correct answer", text: $typedAnswer)
-                            .textFieldStyle(.plain)
-                            .padding(14)
-                            .background(palette.surface)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .stroke(palette.outline, lineWidth: 1)
-                            )
-                    }
-
-                    Button("Save answer") {
-                        if hasChoices {
-                            onSave(question.choices.filter { selectedChoices.contains($0) })
-                        } else {
-                            let trimmed = typedAnswer.trimmingCharacters(in: .whitespacesAndNewlines)
-                            onSave(trimmed.isEmpty ? [] : [trimmed])
-                        }
-                        dismiss()
-                    }
-                    .buttonStyle(RecallPrimaryButtonStyle())
-
-                    if !question.answers.isEmpty {
-                        Button("Clear answer") {
-                            onSave([])
-                            dismiss()
-                        }
-                        .buttonStyle(RecallSecondaryButtonStyle())
-                    }
-                }
-                .padding(20)
-            }
-            .background(palette.background.ignoresSafeArea())
-            .navigationTitle("Set answer")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-            }
-        }
-        .onAppear {
-            selectedChoices = Set(question.answers)
-            typedAnswer = question.answers.first ?? ""
-        }
-    }
-}
+// MARK: - Toast
 
 struct ToastBannerView: View {
-    @Environment(\.recallPalette) private var palette
     let message: String
 
     var body: some View {
@@ -285,7 +367,7 @@ struct ToastBannerView: View {
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(RecallColors.acidLime)
             Text(message)
-                .font(.subheadline.weight(.semibold))
+                .font(RecallType.bodySmall)
                 .foregroundStyle(Color.white)
         }
         .padding(.horizontal, 16)

@@ -4,64 +4,72 @@ import UniformTypeIdentifiers
 struct ImportHubView: View {
     @EnvironmentObject private var store: RecallStore
     @Environment(\.recallPalette) private var palette
-    @State private var showFileImporter = false
+    @State private var showJsonImporter = false
 
     var body: some View {
         let s = store.strings
+
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(s.addAnExam)
-                        .font(.largeTitle.weight(.black))
+                        .font(RecallType.displaySmall)
                         .foregroundStyle(palette.ink)
                     Text(s.addAnExamSubtitle)
-                        .font(.subheadline)
+                        .font(RecallType.bodyMedium)
                         .foregroundStyle(palette.muted)
                 }
+                .padding(.top, 4)
 
                 Button {
                     store.startGoogleFormImport()
                 } label: {
                     RecallHeroCard {
                         HStack(spacing: 14) {
-                            ZStack {
-                                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                    .fill(.white.opacity(0.18))
-                                    .frame(width: 52, height: 52)
-                                Image(systemName: "link.badge.plus")
-                                    .font(.title2.weight(.bold))
-                                    .foregroundStyle(RecallColors.acidLime)
-                            }
-                            VStack(alignment: .leading, spacing: 4) {
+                            Image(systemName: "link")
+                                .font(.system(size: 24, weight: .regular))
+                                .foregroundStyle(Color.white)
+                                .frame(width: 50, height: 50)
+                                .background(Color.white.opacity(0.22))
+                                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            VStack(alignment: .leading, spacing: 1) {
                                 Text(s.fromGoogleForm)
-                                    .font(.headline.weight(.bold))
-                                    .foregroundStyle(.white)
+                                    .font(RecallType.titleMedium)
+                                    .foregroundStyle(Color.white)
                                 Text(s.fromGoogleFormSub)
-                                    .font(.caption)
-                                    .foregroundStyle(.white.opacity(0.85))
+                                    .font(RecallType.bodySmall)
+                                    .foregroundStyle(Color.white.opacity(0.85))
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
-                            Spacer()
-                            Image(systemName: "arrow.forward.circle.fill")
-                                .font(.title2)
-                                .foregroundStyle(RecallColors.acidLime)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            Image(systemName: "arrow.right")
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(Color.white)
                         }
                     }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(RecallPressStyle())
 
-                HStack {
+                HStack(spacing: 8) {
                     Text(s.noLinkBackup)
-                        .font(.subheadline.weight(.bold))
+                        .font(RecallType.titleSmall)
                         .foregroundStyle(palette.ink)
-                    Spacer()
-                    RecallStatusPill(text: s.backupChip, background: palette.subtle, foreground: palette.muted)
+                    Text(s.backupChip)
+                        .font(RecallType.labelSmall)
+                        .foregroundStyle(palette.muted)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 2)
+                        .background(palette.subtle)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 }
-                .padding(.top, 4)
+                .padding(.top, 6)
 
                 optionRow(
+                    icon: "doc.on.clipboard",
+                    iconBg: palette.limeContainer,
+                    iconTint: palette.onLimeContainer,
                     title: s.pasteQuestions,
                     subtitle: s.pasteQuestionsSub,
-                    icon: "doc.on.clipboard.fill",
                     badge: s.fastestChip,
                     badgeBg: palette.limeContainer,
                     badgeFg: palette.onLimeContainer
@@ -70,49 +78,50 @@ struct ImportHubView: View {
                 }
 
                 optionRow(
+                    icon: "wand.and.stars",
+                    iconBg: palette.skyContainer,
+                    iconTint: palette.onSkyContainer,
                     title: s.copyAiPrompt,
-                    subtitle: s.copyAiPromptSub,
-                    icon: "sparkles",
-                    badge: nil,
-                    badgeBg: palette.violetSoft,
-                    badgeFg: palette.onVioletSoft
+                    subtitle: s.copyAiPromptSub
                 ) {
                     store.copyAiPrompt()
                 }
 
                 optionRow(
-                    title: s.writeByHand,
-                    subtitle: s.writeByHandSub,
                     icon: "square.and.pencil",
-                    badge: nil,
-                    badgeBg: palette.subtle,
-                    badgeFg: palette.muted
+                    iconBg: palette.subtle,
+                    iconTint: palette.muted,
+                    title: s.writeByHand,
+                    subtitle: s.writeByHandSub
                 ) {
-                    store.editingExamId = nil
-                    store.activeResult = nil
                     store.push(.newQuestion)
                 }
 
                 Button {
-                    showFileImporter = true
+                    showJsonImporter = true
                 } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: "folder.fill")
+                        Image(systemName: "folder")
+                            .font(.system(size: 16, weight: .regular))
                         Text(s.openJsonFile)
+                            .font(RecallType.titleSmall)
                     }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .foregroundStyle(palette.muted)
                 }
-                .buttonStyle(RecallSecondaryButtonStyle())
-                .padding(.top, 4)
+                .buttonStyle(.plain)
+                .padding(.top, 16)
             }
-            .padding(.horizontal, 18)
-            .padding(.top, 14)
+            .padding(.horizontal, 16)
+            .padding(.top, 16)
             .padding(.bottom, 108)
             .frame(maxWidth: 680)
             .frame(maxWidth: .infinity)
         }
         .background(palette.background.ignoresSafeArea())
         .fileImporter(
-            isPresented: $showFileImporter,
+            isPresented: $showJsonImporter,
             allowedContentTypes: [.json, .plainText],
             allowsMultipleSelection: false
         ) { result in
@@ -123,46 +132,60 @@ struct ImportHubView: View {
     }
 
     private func optionRow(
+        icon: String,
+        iconBg: Color,
+        iconTint: Color,
         title: String,
         subtitle: String,
-        icon: String,
-        badge: String?,
-        badgeBg: Color,
-        badgeFg: Color,
+        badge: String? = nil,
+        badgeBg: Color = .clear,
+        badgeFg: Color = .clear,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            RecallCard(padding: 16) {
-                HStack(spacing: 14) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .fill(palette.violetSoft)
-                            .frame(width: 46, height: 46)
-                        Image(systemName: icon)
-                            .font(.system(size: 19, weight: .semibold))
-                            .foregroundStyle(palette.primary)
-                    }
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 8) {
-                            Text(title)
-                                .font(.subheadline.weight(.bold))
-                                .foregroundStyle(palette.ink)
-                            if let badge {
-                                RecallStatusPill(text: badge, background: badgeBg, foreground: badgeFg)
-                            }
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 21, weight: .regular))
+                    .foregroundStyle(iconTint)
+                    .frame(width: 48, height: 48)
+                    .background(iconBg)
+                    .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 8) {
+                        Text(title)
+                            .font(RecallType.titleMedium)
+                            .foregroundStyle(palette.ink)
+                        if let badge, !badge.isEmpty {
+                            Text(badge)
+                                .font(RecallType.labelSmall)
+                                .foregroundStyle(badgeFg)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 2)
+                                .background(badgeBg)
+                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                         }
-                        Text(subtitle)
-                            .font(.caption)
-                            .foregroundStyle(palette.muted)
-                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    Spacer()
-                    Image(systemName: "chevron.forward")
-                        .font(.caption.weight(.bold))
+                    Text(subtitle)
+                        .font(RecallType.bodySmall)
                         .foregroundStyle(palette.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(.leading)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 15, weight: .regular))
+                    .foregroundStyle(palette.muted)
             }
+            .padding(14)
+            .background(palette.surface)
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .stroke(palette.outline, lineWidth: 1)
+            )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RecallPressStyle())
     }
 }

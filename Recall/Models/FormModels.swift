@@ -354,6 +354,7 @@ struct AppSettings: Codable, Equatable {
     var themeMode: ThemeModeOption = .light
     var trueBlack: Bool = false
     var languageCode: String = "system" // "system" | "en" | "ar"
+    var fontScale: Double? = nil
 }
 
 enum PrimaryTab: String, CaseIterable, Identifiable {

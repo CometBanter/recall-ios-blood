@@ -8,90 +8,123 @@ struct OnboardingView: View {
 
     var body: some View {
         let s = store.strings
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                HStack(spacing: 12) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(LinearGradient(
-                                colors: [palette.heroStart, palette.heroEnd],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ))
-                            .frame(width: 48, height: 48)
-                        Image(systemName: "bolt.fill")
-                            .font(.system(size: 22, weight: .bold))
-                            .foregroundStyle(RecallColors.acidLime)
+
+        ZStack(alignment: .topTrailing) {
+            palette.background.ignoresSafeArea()
+
+            // Ambient iris orb from page 2 of the Recall PDF.
+            GeometryReader { geo in
+                let radius = geo.size.width * 0.68
+                RadialGradient(
+                    colors: [
+                        palette.heroStart.opacity(0.85),
+                        palette.heroEnd.opacity(0.35),
+                        Color.clear
+                    ],
+                    center: .center,
+                    startRadius: 0,
+                    endRadius: radius
+                )
+                .frame(width: radius * 2, height: radius * 2)
+                .position(x: geo.size.width * 0.92, y: geo.size.height * 0.06)
+            }
+            .ignoresSafeArea()
+
+            VStack(alignment: .leading, spacing: 0) {
+                Spacer().frame(height: 16)
+
+                VStack(alignment: .leading, spacing: 22) {
+                    HStack(spacing: 12) {
+                        RecallLogoMark(size: 52)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("Recall")
+                                .font(RecallType.titleLarge)
+                                .foregroundStyle(palette.ink)
+                            Text(s.appSubtitle)
+                                .font(RecallType.bodySmall)
+                                .foregroundStyle(palette.muted)
+                        }
                     }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Recall")
-                            .font(.title3.weight(.black))
+
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(s.onboardingHeadline1)
                             .foregroundStyle(palette.ink)
-                        Text(s.appSubtitle)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(palette.muted)
+                        Text(s.onboardingHeadline2)
+                            .foregroundStyle(palette.ink)
+                        Text(s.onboardingHeadline3)
+                            .foregroundStyle(palette.primary)
+                    }
+                    .font(RecallType.space(44))
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                    Text(s.onboardingBody)
+                        .font(RecallType.bodyLarge)
+                        .foregroundStyle(palette.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    FlowRow(spacing: 8) {
+                        featurePill("wifi.slash", s.chipOffline)
+                        featurePill("iphone.radiowaves.left.and.right", s.chipHaptics)
+                        featurePill("clock.arrow.circlepath", s.chipRetries)
                     }
                 }
-                .padding(.top, 20)
 
-                RecallHeroCard {
-                    VStack(alignment: .leading, spacing: 14) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(s.onboardingHeadline1)
-                                .foregroundStyle(.white)
-                            Text(s.onboardingHeadline2)
-                                .foregroundStyle(RecallColors.acidLime)
-                            Text(s.onboardingHeadline3)
-                                .foregroundStyle(.white.opacity(0.92))
-                        }
-                        .font(.system(size: 38, weight: .black, design: .rounded))
-
-                        Text(s.onboardingBody)
-                            .font(.subheadline)
-                            .foregroundStyle(.white.opacity(0.88))
-                            .fixedSize(horizontal: false, vertical: true)
-
-                        HStack(spacing: 8) {
-                            featurePill(s.chipOffline, icon: "wifi.slash")
-                            featurePill(s.chipHaptics, icon: "iphone.radiowaves.left.and.right")
-                            featurePill(s.chipRetries, icon: "arrow.triangle.2.circlepath")
-                        }
-                        .padding(.top, 4)
-                    }
-                }
+                Spacer(minLength: 24)
 
                 VStack(spacing: 12) {
                     Button {
                         store.completeOnboarding()
-                        store.switchTab(.importTab)
+                        store.startGoogleFormImport()
                     } label: {
                         HStack(spacing: 8) {
-                            Image(systemName: "arrow.down.doc.fill")
                             Text(s.btnImportForm)
+                                .font(RecallType.titleMedium)
+                            Image(systemName: "arrow.right")
+                                .font(.system(size: 17, weight: .semibold))
                         }
+                        .frame(maxWidth: .infinity, minHeight: 58)
+                        .foregroundStyle(Color.white)
+                        .background(palette.primary)
+                        .clipShape(Capsule())
                     }
-                    .buttonStyle(RecallPrimaryButtonStyle())
+                    .buttonStyle(RecallPressStyle())
 
                     Button {
+                        store.completeOnboarding()
                         showJsonImporter = true
                     } label: {
-                        Text(s.btnAlreadyHaveJson)
+                        HStack(spacing: 8) {
+                            Image(systemName: "curlybraces")
+                                .font(.system(size: 16, weight: .regular))
+                            Text(s.btnAlreadyHaveJson.replacingOccurrences(of: "{ } ", with: ""))
+                                .font(RecallType.titleMedium)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .foregroundStyle(palette.ink)
+                        .overlay(
+                            Capsule().stroke(palette.outline, lineWidth: 1.2)
+                        )
                     }
-                    .buttonStyle(RecallSecondaryButtonStyle())
+                    .buttonStyle(RecallPressStyle())
 
-                    Text(s.onboardingFootnote)
-                        .font(.caption)
-                        .foregroundStyle(palette.muted)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 4)
+                    HStack(spacing: 8) {
+                        Image(systemName: "lock")
+                            .font(.system(size: 13, weight: .regular))
+                            .foregroundStyle(palette.muted)
+                        Text(s.onboardingFootnote)
+                            .font(RecallType.bodySmall)
+                            .foregroundStyle(palette.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.top, 4)
                 }
             }
-            .padding(20)
-            .frame(maxWidth: 620)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 32)
+            .frame(maxWidth: 680)
             .frame(maxWidth: .infinity)
         }
-        .background(palette.background.ignoresSafeArea())
         .fileImporter(
             isPresented: $showJsonImporter,
             allowedContentTypes: [.json, .plainText],
@@ -103,18 +136,32 @@ struct OnboardingView: View {
         }
     }
 
-    private func featurePill(_ text: String, icon: String) -> some View {
-        HStack(spacing: 4) {
+    private func featurePill(_ icon: String, _ label: String) -> some View {
+        HStack(spacing: 6) {
             Image(systemName: icon)
-                .font(.system(size: 10, weight: .bold))
-            Text(text)
-                .font(.caption2.weight(.bold))
+                .font(.system(size: 13, weight: .regular))
+            Text(label)
+                .font(RecallType.labelMedium)
                 .lineLimit(1)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(.white.opacity(0.16))
-        .foregroundStyle(.white)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .background(palette.violetSoft)
+        .foregroundStyle(palette.onVioletSoft)
         .clipShape(Capsule())
+    }
+}
+
+/// Minimal flow layout so pills wrap like Compose's FlowRow.
+struct FlowRow<Content: View>: View {
+    var spacing: CGFloat = 8
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: spacing) {
+            HStack(spacing: spacing) {
+                content()
+            }
+        }
     }
 }
