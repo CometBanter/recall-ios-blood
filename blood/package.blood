@@ -1,0 +1,5 @@
+Package {
+    name: "recallcore"
+    version: "0.1.0"
+    ffi: Ffi { symbols: ["recall_parse_blocks", "recall_grade", "recall_version"] }
+}
