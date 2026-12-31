@@ -1,0 +1,460 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		2EA5D8A4257FD13F7BF59FBE /* RecallComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A0488540809DE70B644828 /* RecallComponents.swift */; };
+		63C555CFD02D10B66FED7341 /* FormModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D6D9C6DCC3D465B58891215 /* FormModels.swift */; };
+		B440E50A74F279FABD94C067 /* RecallApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 321CE9AE41D3DC118A435663 /* RecallApp.swift */; };
+		2F2A2977C36B72F56E66CE65 /* ExamHtmlGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DA132FEE5C292EC0839FDB0 /* ExamHtmlGenerator.swift */; };
+		071285BE5DB618957D49EBD0 /* FormSafetyChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29828DD1EC862C2134D94EF7 /* FormSafetyChecker.swift */; };
+		8C882393FDC9210681E1F9BE /* GoogleFormsExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35781249DEBFA49B4461AC41 /* GoogleFormsExtractor.swift */; };
+		18F6DFD31DE347DBCF512D0C /* GoogleFormsHtmlParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7C4DCB2C87A6FEA27AC8FB /* GoogleFormsHtmlParser.swift */; };
+		6853E94E9768CBB71272D70C /* GoogleFormsScoreParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CC2FEBFE7F6B62932CAA7BC /* GoogleFormsScoreParser.swift */; };
+		5054C8DB3C3A30FDF38B4B61 /* GoogleFormsUrlValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47E3DBE75D2130D2F0CEA29E /* GoogleFormsUrlValidator.swift */; };
+		A9172E4F72E431E066DB0A1F /* QuestionBlockParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = F990F0E1AC11E1D1343DFB1F /* QuestionBlockParser.swift */; };
+		D7A42CDCC981B3775A41F0B1 /* QuizEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7E5EC18F5B3018F17A3D261 /* QuizEngine.swift */; };
+		8C5C0FB2970EDF21AFBFD9C7 /* RecallStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD581FC35142625A58122CD8 /* RecallStorage.swift */; };
+		D29A85D9030C65F75659B958 /* RecallStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BCB94E74309116EA72C9D19 /* RecallStore.swift */; };
+		5A424BB759E9D43A9A0E5D34 /* RecallStrings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B97192C39DB4FD381D1D033E /* RecallStrings.swift */; };
+		00C11C8010A9238663FA319E /* RecallTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B82E64DD3CBD94D8D75A72D5 /* RecallTheme.swift */; };
+		7E7406BA951B99B51F84E782 /* BidiHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A52ECEF3F8A9AEA141F308F /* BidiHelper.swift */; };
+		4B43A3C1A2D1B262BB26C316 /* RecallHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C362CBA6CF009419BE665E9 /* RecallHaptics.swift */; };
+		42969439B6AC01A99156C0AD /* ExamDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBC0A89B6D53D1C2230894AE /* ExamDetailView.swift */; };
+		62A31E5E487108C1F6B3C060 /* ImportHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FC53D8627E229D83A50A304 /* ImportHubView.swift */; };
+		D5A336BC82DE9E1140E7882B /* ImportWizardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8779500B75030F2FE31C7E6C /* ImportWizardView.swift */; };
+		E6E0232504C12E6F309230AD /* JsonInspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5876D375186328E20A5DF8 /* JsonInspectorView.swift */; };
+		865DFBDDEDFE2B5DE9AEF276 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E86DF20F123F1A03103926DE /* LibraryView.swift */; };
+		463F6BC59F34142989B67874 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA8333EE57998E005BFD4836 /* OnboardingView.swift */; };
+		FBEA3F3457B63B22A672C68A /* PasteAndBuildViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C581A91379D98E8539EC7471 /* PasteAndBuildViews.swift */; };
+		4159DC2439E20CF1BF1E4068 /* ProgressViewScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7F7E9673A15B942D54833E7 /* ProgressViewScreen.swift */; };
+		DB725BDBED2B48D8E9F176D6 /* QuizViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25AD3309B33C5530FA891F79 /* QuizViews.swift */; };
+		B3DAE50A7725A0CD7C663452 /* ReviewAnswersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EF95545335E1D1841B97B61 /* ReviewAnswersView.swift */; };
+		AB80BC269AE8230C2B41655C /* ScoreBrowserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 159F4003DE4BFE177E9C0DB0 /* ScoreBrowserView.swift */; };
+		DDDF9CEFA4C2F9D57CD53036 /* SettingsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26E7C4C0F5E41A0348F41FDE /* SettingsViews.swift */; };
+		73AF09E732BA031E5C5B775B /* RecallLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B6F5DDABF9C3A7C9A733864 /* RecallLogicTests.swift */; };
+		FDEA926BA602D55915A83C77 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B0CABCC175216224FBC10C2F /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		3DC47EA01081E1606F1FE4CB /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C00694A8E2E8BF545DBB5CC6 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AA907B554B7598054D8BFDA5;
+			remoteInfo = Recall;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		92A0488540809DE70B644828 /* RecallComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RecallComponents.swift"; path = "Recall/Components/RecallComponents.swift"; sourceTree = SOURCE_ROOT; };
+		5D6D9C6DCC3D465B58891215 /* FormModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "FormModels.swift"; path = "Recall/Models/FormModels.swift"; sourceTree = SOURCE_ROOT; };
+		321CE9AE41D3DC118A435663 /* RecallApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RecallApp.swift"; path = "Recall/RecallApp.swift"; sourceTree = SOURCE_ROOT; };
+		6DA132FEE5C292EC0839FDB0 /* ExamHtmlGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ExamHtmlGenerator.swift"; path = "Recall/Services/ExamHtmlGenerator.swift"; sourceTree = SOURCE_ROOT; };
+		29828DD1EC862C2134D94EF7 /* FormSafetyChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "FormSafetyChecker.swift"; path = "Recall/Services/FormSafetyChecker.swift"; sourceTree = SOURCE_ROOT; };
+		35781249DEBFA49B4461AC41 /* GoogleFormsExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GoogleFormsExtractor.swift"; path = "Recall/Services/GoogleFormsExtractor.swift"; sourceTree = SOURCE_ROOT; };
+		FA7C4DCB2C87A6FEA27AC8FB /* GoogleFormsHtmlParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GoogleFormsHtmlParser.swift"; path = "Recall/Services/GoogleFormsHtmlParser.swift"; sourceTree = SOURCE_ROOT; };
+		5CC2FEBFE7F6B62932CAA7BC /* GoogleFormsScoreParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GoogleFormsScoreParser.swift"; path = "Recall/Services/GoogleFormsScoreParser.swift"; sourceTree = SOURCE_ROOT; };
+		47E3DBE75D2130D2F0CEA29E /* GoogleFormsUrlValidator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GoogleFormsUrlValidator.swift"; path = "Recall/Services/GoogleFormsUrlValidator.swift"; sourceTree = SOURCE_ROOT; };
+		F990F0E1AC11E1D1343DFB1F /* QuestionBlockParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "QuestionBlockParser.swift"; path = "Recall/Services/QuestionBlockParser.swift"; sourceTree = SOURCE_ROOT; };
+		D7E5EC18F5B3018F17A3D261 /* QuizEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "QuizEngine.swift"; path = "Recall/Services/QuizEngine.swift"; sourceTree = SOURCE_ROOT; };
+		DD581FC35142625A58122CD8 /* RecallStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RecallStorage.swift"; path = "Recall/Services/RecallStorage.swift"; sourceTree = SOURCE_ROOT; };
+		7BCB94E74309116EA72C9D19 /* RecallStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RecallStore.swift"; path = "Recall/State/RecallStore.swift"; sourceTree = SOURCE_ROOT; };
+		B97192C39DB4FD381D1D033E /* RecallStrings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RecallStrings.swift"; path = "Recall/Theme/RecallStrings.swift"; sourceTree = SOURCE_ROOT; };
+		B82E64DD3CBD94D8D75A72D5 /* RecallTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RecallTheme.swift"; path = "Recall/Theme/RecallTheme.swift"; sourceTree = SOURCE_ROOT; };
+		0A52ECEF3F8A9AEA141F308F /* BidiHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BidiHelper.swift"; path = "Recall/Utils/BidiHelper.swift"; sourceTree = SOURCE_ROOT; };
+		1C362CBA6CF009419BE665E9 /* RecallHaptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RecallHaptics.swift"; path = "Recall/Utils/RecallHaptics.swift"; sourceTree = SOURCE_ROOT; };
+		FBC0A89B6D53D1C2230894AE /* ExamDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ExamDetailView.swift"; path = "Recall/Views/ExamDetailView.swift"; sourceTree = SOURCE_ROOT; };
+		8FC53D8627E229D83A50A304 /* ImportHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ImportHubView.swift"; path = "Recall/Views/ImportHubView.swift"; sourceTree = SOURCE_ROOT; };
+		8779500B75030F2FE31C7E6C /* ImportWizardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ImportWizardView.swift"; path = "Recall/Views/ImportWizardView.swift"; sourceTree = SOURCE_ROOT; };
+		5E5876D375186328E20A5DF8 /* JsonInspectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "JsonInspectorView.swift"; path = "Recall/Views/JsonInspectorView.swift"; sourceTree = SOURCE_ROOT; };
+		E86DF20F123F1A03103926DE /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "LibraryView.swift"; path = "Recall/Views/LibraryView.swift"; sourceTree = SOURCE_ROOT; };
+		DA8333EE57998E005BFD4836 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "OnboardingView.swift"; path = "Recall/Views/OnboardingView.swift"; sourceTree = SOURCE_ROOT; };
+		C581A91379D98E8539EC7471 /* PasteAndBuildViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PasteAndBuildViews.swift"; path = "Recall/Views/PasteAndBuildViews.swift"; sourceTree = SOURCE_ROOT; };
+		C7F7E9673A15B942D54833E7 /* ProgressViewScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ProgressViewScreen.swift"; path = "Recall/Views/ProgressViewScreen.swift"; sourceTree = SOURCE_ROOT; };
+		25AD3309B33C5530FA891F79 /* QuizViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "QuizViews.swift"; path = "Recall/Views/QuizViews.swift"; sourceTree = SOURCE_ROOT; };
+		5EF95545335E1D1841B97B61 /* ReviewAnswersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ReviewAnswersView.swift"; path = "Recall/Views/ReviewAnswersView.swift"; sourceTree = SOURCE_ROOT; };
+		159F4003DE4BFE177E9C0DB0 /* ScoreBrowserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ScoreBrowserView.swift"; path = "Recall/Views/ScoreBrowserView.swift"; sourceTree = SOURCE_ROOT; };
+		26E7C4C0F5E41A0348F41FDE /* SettingsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SettingsViews.swift"; path = "Recall/Views/SettingsViews.swift"; sourceTree = SOURCE_ROOT; };
+		0B6F5DDABF9C3A7C9A733864 /* RecallLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RecallLogicTests.swift"; path = "RecallTests/RecallLogicTests.swift"; sourceTree = SOURCE_ROOT; };
+		B0CABCC175216224FBC10C2F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = Recall/Assets.xcassets; sourceTree = SOURCE_ROOT; };
+		3BCF65717E5E9C65AB836AE8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = Recall/Info.plist; sourceTree = SOURCE_ROOT; };
+		974CD936E7B8A6B0037FC707 /* Recall.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Recall.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8D9D918FD26ED9DC1DAB1C16 /* RecallTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RecallTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		CFB93BEF0A6DDFF261962CDB /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1875056852147DF22FD20184 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		9D0F8F6D2709E354B007F475 = {
+			isa = PBXGroup;
+			children = (
+				FD695639CB7FABE9049F8162 /* Recall */,
+				DBB85B61A77814615FAACBCF /* RecallTests */,
+				A5115AE46580C1E5B626D234 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		FD695639CB7FABE9049F8162 /* Recall */ = {
+			isa = PBXGroup;
+			children = (
+				92A0488540809DE70B644828 /* RecallComponents.swift */,
+				5D6D9C6DCC3D465B58891215 /* FormModels.swift */,
+				321CE9AE41D3DC118A435663 /* RecallApp.swift */,
+				6DA132FEE5C292EC0839FDB0 /* ExamHtmlGenerator.swift */,
+				29828DD1EC862C2134D94EF7 /* FormSafetyChecker.swift */,
+				35781249DEBFA49B4461AC41 /* GoogleFormsExtractor.swift */,
+				FA7C4DCB2C87A6FEA27AC8FB /* GoogleFormsHtmlParser.swift */,
+				5CC2FEBFE7F6B62932CAA7BC /* GoogleFormsScoreParser.swift */,
+				47E3DBE75D2130D2F0CEA29E /* GoogleFormsUrlValidator.swift */,
+				F990F0E1AC11E1D1343DFB1F /* QuestionBlockParser.swift */,
+				D7E5EC18F5B3018F17A3D261 /* QuizEngine.swift */,
+				DD581FC35142625A58122CD8 /* RecallStorage.swift */,
+				7BCB94E74309116EA72C9D19 /* RecallStore.swift */,
+				B97192C39DB4FD381D1D033E /* RecallStrings.swift */,
+				B82E64DD3CBD94D8D75A72D5 /* RecallTheme.swift */,
+				0A52ECEF3F8A9AEA141F308F /* BidiHelper.swift */,
+				1C362CBA6CF009419BE665E9 /* RecallHaptics.swift */,
+				FBC0A89B6D53D1C2230894AE /* ExamDetailView.swift */,
+				8FC53D8627E229D83A50A304 /* ImportHubView.swift */,
+				8779500B75030F2FE31C7E6C /* ImportWizardView.swift */,
+				5E5876D375186328E20A5DF8 /* JsonInspectorView.swift */,
+				E86DF20F123F1A03103926DE /* LibraryView.swift */,
+				DA8333EE57998E005BFD4836 /* OnboardingView.swift */,
+				C581A91379D98E8539EC7471 /* PasteAndBuildViews.swift */,
+				C7F7E9673A15B942D54833E7 /* ProgressViewScreen.swift */,
+				25AD3309B33C5530FA891F79 /* QuizViews.swift */,
+				5EF95545335E1D1841B97B61 /* ReviewAnswersView.swift */,
+				159F4003DE4BFE177E9C0DB0 /* ScoreBrowserView.swift */,
+				26E7C4C0F5E41A0348F41FDE /* SettingsViews.swift */,
+				B0CABCC175216224FBC10C2F /* Assets.xcassets */,
+				3BCF65717E5E9C65AB836AE8 /* Info.plist */,
+			);
+			path = Recall;
+			sourceTree = "<group>";
+		};
+		DBB85B61A77814615FAACBCF /* RecallTests */ = {
+			isa = PBXGroup;
+			children = (
+				0B6F5DDABF9C3A7C9A733864 /* RecallLogicTests.swift */,
+			);
+			path = RecallTests;
+			sourceTree = "<group>";
+		};
+		A5115AE46580C1E5B626D234 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				974CD936E7B8A6B0037FC707 /* Recall.app */,
+				8D9D918FD26ED9DC1DAB1C16 /* RecallTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AA907B554B7598054D8BFDA5 /* Recall */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3FE5D1E3F9F434CECC9352F8 /* Build configuration list for PBXNativeTarget "Recall" */;
+			buildPhases = (
+				153A15501B6B8C1CF380A966 /* Sources */,
+				CFB93BEF0A6DDFF261962CDB /* Frameworks */,
+				8A94FC21A397F4D1CFDA0851 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Recall;
+			productName = Recall;
+			productReference = 974CD936E7B8A6B0037FC707 /* Recall.app */;
+			productType = "com.apple.product-type.application";
+		};
+		13C3EAF206AEEA3199CFD918 /* RecallTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FF6545616D7E2ADF963F09DF /* Build configuration list for PBXNativeTarget "RecallTests" */;
+			buildPhases = (
+				7DE3C2B28B36AF434E108EA1 /* Sources */,
+				1875056852147DF22FD20184 /* Frameworks */,
+				1EBF60574CA798345621BECD /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F3A8B60D5647E054FECD213B /* PBXTargetDependency */,
+			);
+			name = RecallTests;
+			productName = RecallTests;
+			productReference = 8D9D918FD26ED9DC1DAB1C16 /* RecallTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		C00694A8E2E8BF545DBB5CC6 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					AA907B554B7598054D8BFDA5 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					13C3EAF206AEEA3199CFD918 = {
+						CreatedOnToolsVersion = 15.0;
+						TestTargetID = AA907B554B7598054D8BFDA5;
+					};
+				};
+			};
+			buildConfigurationList = 6D510B2B5BB364919053CC94 /* Build configuration list for PBXProject "Recall" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				ar,
+				Base,
+			);
+			mainGroup = 9D0F8F6D2709E354B007F475;
+			productRefGroup = A5115AE46580C1E5B626D234 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AA907B554B7598054D8BFDA5 /* Recall */,
+				13C3EAF206AEEA3199CFD918 /* RecallTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		8A94FC21A397F4D1CFDA0851 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FDEA926BA602D55915A83C77 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1EBF60574CA798345621BECD /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		153A15501B6B8C1CF380A966 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2EA5D8A4257FD13F7BF59FBE /* RecallComponents.swift in Sources */,
+				63C555CFD02D10B66FED7341 /* FormModels.swift in Sources */,
+				B440E50A74F279FABD94C067 /* RecallApp.swift in Sources */,
+				2F2A2977C36B72F56E66CE65 /* ExamHtmlGenerator.swift in Sources */,
+				071285BE5DB618957D49EBD0 /* FormSafetyChecker.swift in Sources */,
+				8C882393FDC9210681E1F9BE /* GoogleFormsExtractor.swift in Sources */,
+				18F6DFD31DE347DBCF512D0C /* GoogleFormsHtmlParser.swift in Sources */,
+				6853E94E9768CBB71272D70C /* GoogleFormsScoreParser.swift in Sources */,
+				5054C8DB3C3A30FDF38B4B61 /* GoogleFormsUrlValidator.swift in Sources */,
+				A9172E4F72E431E066DB0A1F /* QuestionBlockParser.swift in Sources */,
+				D7A42CDCC981B3775A41F0B1 /* QuizEngine.swift in Sources */,
+				8C5C0FB2970EDF21AFBFD9C7 /* RecallStorage.swift in Sources */,
+				D29A85D9030C65F75659B958 /* RecallStore.swift in Sources */,
+				5A424BB759E9D43A9A0E5D34 /* RecallStrings.swift in Sources */,
+				00C11C8010A9238663FA319E /* RecallTheme.swift in Sources */,
+				7E7406BA951B99B51F84E782 /* BidiHelper.swift in Sources */,
+				4B43A3C1A2D1B262BB26C316 /* RecallHaptics.swift in Sources */,
+				42969439B6AC01A99156C0AD /* ExamDetailView.swift in Sources */,
+				62A31E5E487108C1F6B3C060 /* ImportHubView.swift in Sources */,
+				D5A336BC82DE9E1140E7882B /* ImportWizardView.swift in Sources */,
+				E6E0232504C12E6F309230AD /* JsonInspectorView.swift in Sources */,
+				865DFBDDEDFE2B5DE9AEF276 /* LibraryView.swift in Sources */,
+				463F6BC59F34142989B67874 /* OnboardingView.swift in Sources */,
+				FBEA3F3457B63B22A672C68A /* PasteAndBuildViews.swift in Sources */,
+				4159DC2439E20CF1BF1E4068 /* ProgressViewScreen.swift in Sources */,
+				DB725BDBED2B48D8E9F176D6 /* QuizViews.swift in Sources */,
+				B3DAE50A7725A0CD7C663452 /* ReviewAnswersView.swift in Sources */,
+				AB80BC269AE8230C2B41655C /* ScoreBrowserView.swift in Sources */,
+				DDDF9CEFA4C2F9D57CD53036 /* SettingsViews.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7DE3C2B28B36AF434E108EA1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				73AF09E732BA031E5C5B775B /* RecallLogicTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		F3A8B60D5647E054FECD213B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AA907B554B7598054D8BFDA5 /* Recall */;
+			targetProxy = 3DC47EA01081E1606F1FE4CB /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		79626C9A08F550A76EE29E5C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Debug;
+		};
+		DCA238A81F9C5D0994FEC1BE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_OPTIMIZATION_LEVEL = s;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Release;
+		};
+		700DF20D9E0D0D608C5890F7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = Recall/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.recall.examtrainer.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B9129E1AB24F1C6684B57EDE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = Recall/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.recall.examtrainer.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		9DA08B3FA105DC6BDAABB621 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.recall.examtrainer.iosTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.9;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Recall.app/$(BUNDLE_EXECUTABLE_PATH)";
+			};
+			name = Debug;
+		};
+		FB2FD03FEBB7F88E51D8033B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.recall.examtrainer.iosTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.9;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Recall.app/$(BUNDLE_EXECUTABLE_PATH)";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		6D510B2B5BB364919053CC94 /* Build configuration list for PBXProject "Recall" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				79626C9A08F550A76EE29E5C /* Debug */,
+				DCA238A81F9C5D0994FEC1BE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		3FE5D1E3F9F434CECC9352F8 /* Build configuration list for PBXNativeTarget "Recall" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				700DF20D9E0D0D608C5890F7 /* Debug */,
+				B9129E1AB24F1C6684B57EDE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FF6545616D7E2ADF963F09DF /* Build configuration list for PBXNativeTarget "RecallTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9DA08B3FA105DC6BDAABB621 /* Debug */,
+				FB2FD03FEBB7F88E51D8033B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = C00694A8E2E8BF545DBB5CC6 /* Project object */;
+}
