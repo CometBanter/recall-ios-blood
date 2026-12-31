@@ -1,0 +1,58 @@
+name: build-ipa
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Install Blood
+        run: |
+          curl -fsSL https://blood-lang.org/install.sh -o /tmp/install.sh
+          sh /tmp/install.sh --version 0.0.28
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+
+      - name: Blood core tests
+        run: |
+          export PATH="$HOME/.blood/bin:$PATH"
+          cd blood
+          blood test --engine vm
+
+      - name: Build Blood core for iOS arm64
+        run: |
+          export PATH="$HOME/.blood/bin:$PATH"
+          cd blood
+          blood build --target ios-arm64 --emit staticlib --emit-header recall_core.h -o librecall_core.a
+          ls -la librecall_core.a
+          lipo -info librecall_core.a || true
+          nm -gU librecall_core.a 2>/dev/null | grep -c recall_parse_blocks || true
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build app
+        run: |
+          set -o pipefail
+          xcodebuild -project Recall.xcodeproj -scheme Recall -configuration Release -sdk iphoneos \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tail -60
+
+      - name: Package IPA
+        run: |
+          mkdir -p out/Payload
+          cp -R build/Build/Products/Release-iphoneos/Recall.app out/Payload/
+          cd out && zip -qry Recall-Blood-unsigned.ipa Payload && ls -la
+          unzip -l Recall-Blood-unsigned.ipa | grep -E "Frameworks|Recall$|Info.plist" | head -10
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recall-blood-ipa
+          path: out/Recall-Blood-unsigned.ipa
