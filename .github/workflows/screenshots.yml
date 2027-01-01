@@ -41,12 +41,14 @@ jobs:
             build 2>&1 | tail -40
 
       - name: Boot simulator and capture screens
+        timeout-minutes: 12
         run: |
           set -euo pipefail
           DEVICE=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin);c=[x['udid'] for k,v in d['devices'].items() if 'iOS' in k for x in v if 'iPhone' in x['name']];print(c[0])")
           echo "device=$DEVICE" >> "$GITHUB_ENV"
-          xcrun simctl boot "$DEVICE" || true
-          xcrun simctl bootstatus "$DEVICE" -b
+          timeout 60 xcrun simctl boot "$DEVICE" || true
+          timeout 240 xcrun simctl bootstatus "$DEVICE" -b || true
+          xcrun simctl list devices | grep -i booted || true
           xcrun simctl status_bar "$DEVICE" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
           APP=build/Build/Products/Debug-iphonesimulator/Recall.app
           xcrun simctl install "$DEVICE" "$APP"
@@ -61,6 +63,7 @@ jobs:
           ls -la shots
 
       - name: End-to-end learn + persist test
+        timeout-minutes: 12
         if: ${{ inputs.form_url != '' }}
         run: |
           set -euo pipefail
