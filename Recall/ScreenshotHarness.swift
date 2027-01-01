@@ -4,6 +4,85 @@ import SwiftUI
 /// Debug-only harness used by CI to photograph each screen for the
 /// Android/iOS side-by-side comparison. Launch with:
 ///   -screenshot <onboarding|library|import|progress|settings|examDetail|quizRunner|quizResults|languagePicker>
+
+/// CI-only probes. `-flowtest <url>` runs the real import flow (fetch → junk
+/// attempt → learn → save) and writes a summary. `-flowcheck` cold-starts the
+/// app, reads the saved store from disk and reports the answers it still has.
+struct FlowProbeView: View {
+    enum Mode { case importForm(String), verify }
+
+    let mode: Mode
+    @StateObject private var store = RecallStore()
+    @State private var message = "running"
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Text("Recall flow probe").font(.headline)
+            Text(message).font(.footnote).multilineTextAlignment(.center).padding()
+        }
+        .task { await run() }
+    }
+
+    private func documentsURL(_ name: String) -> URL? {
+        guard let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return nil }
+        return dir.appendingPathComponent(name)
+    }
+
+    private func write(_ object: [String: Any], to name: String) {
+        guard let url = documentsURL(name),
+              let data = try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted]) else { return }
+        try? data.write(to: url, options: [.atomic])
+    }
+
+    private func run() async {
+        switch mode {
+        case .importForm(let url):
+            store.updateSettings { $0.onboardingSeen = true }
+            store.urlInput = url
+            store.submitJunkAttempt = true
+            await store.startDirectImport()
+            let payload = store.activeResult?.payload
+            let answers = payload?.questions.map { q -> [String: Any] in
+                ["question": q.question, "answer": q.answers.joined(separator: " | ")]
+            } ?? []
+            write([
+                "answersFound": payload?.answersFound ?? -1,
+                "totalQuestions": payload?.totalQuestions ?? -1,
+                "statusMessage": payload?.statusMessage ?? "",
+                "scoreSummary": payload?.scoreSummary ?? "",
+                "junkAttemptSubmitted": payload?.junkAttemptSubmitted ?? false,
+                "answersReleased": payload?.answersReleased ?? false,
+                "savedExams": store.store.exams.count,
+                "examId": store.editingExamId ?? -1,
+                "answers": answers
+            ], to: "flowtest.json")
+            message = "learned \(payload?.answersFound ?? -1)/\(payload?.totalQuestions ?? -1)"
+
+        case .verify:
+            let data = RecallStorage().loadStore()
+            guard let exam = data.exams.max(by: { $0.extractedAtEpochMs < $1.extractedAtEpochMs }),
+                  let decoded = RecallStorage.toExtractedResult(exam) else {
+                write(["examFound": false], to: "flowcheck.json")
+                message = "no saved exam"
+                return
+            }
+            let answers = decoded.payload.questions.map { q -> [String: Any] in
+                ["question": q.question, "answer": q.answers.joined(separator: " | ")]
+            }
+            write([
+                "examFound": true,
+                "title": decoded.payload.title,
+                "answersInSavedExam": decoded.payload.answersFound,
+                "totalQuestions": decoded.payload.totalQuestions,
+                "statusMessage": decoded.payload.statusMessage,
+                "savedExams": data.exams.count,
+                "answers": answers
+            ], to: "flowcheck.json")
+            message = "reloaded \(decoded.payload.answersFound)/\(decoded.payload.totalQuestions)"
+        }
+    }
+}
+
 struct ScreenshotRoot: View {
     @StateObject private var store = RecallStore()
     let screen: String
@@ -48,6 +127,14 @@ struct ScreenshotRoot: View {
             store.activeTab = .progress
         case "settings":
             store.activeTab = .settings
+        case "importWizard":
+            store.activeTab = .importTab
+            store.startGoogleFormImport()
+        case "reviewAnswers":
+            if let exam = store.store.exams.first {
+                store.openExam(exam)
+                store.path = [.reviewAnswers]
+            }
         case "languagePicker":
             store.activeTab = .settings
             store.path = [.languagePicker]

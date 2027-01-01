@@ -209,25 +209,73 @@ final class RecallStore: ObservableObject {
         }
     }
 
-    func saveStructureOnlyAndReview() {
-        guard let bundle = fetchedBundle else { return }
-        let res = extractor.buildStructureOnlyResult(bundle.form)
-        let id = storage.upsertResult(&store, result: res, existingId: editingExamId)
-        editingExamId = id
-        activeResult = res
-        isReadOnlyReview = false
-        push(.reviewAnswers)
-    }
+    /// The primary import path, matching the Android app: paste a link, tap once,
+    /// and the app fetches the form, submits one junk attempt and learns every
+    /// released answer on its own. No method picker, no extra steps.
+    func startDirectImport() async {
+        let trimmed = urlInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            wizardErrorTitle = "Paste a link first"
+            wizardErrorMessage = "Enter a public docs.google.com/forms or forms.gle link."
+            return
+        }
+        guard !isWizardBusy else { return }
 
-    func startAutoLearn() async {
-        guard let bundle = fetchedBundle else { return }
-        wizardStep = .liveLearning
         wizardErrorTitle = nil
         wizardErrorMessage = nil
+        wizardStage = .fetchingForm
+        wizardStep = .liveLearning
         isWizardBusy = true
         liveLearnedItems = []
         liveMatchedCount = 0
+        liveTotalCount = 0
+
+        let outcome = await extractor.fetchFormReadOnly(rawUrl: trimmed)
+        guard case .success(let bundle) = outcome else {
+            if case .failure(let title, let message) = outcome {
+                wizardErrorTitle = title
+                wizardErrorMessage = message
+            }
+            isWizardBusy = false
+            wizardStep = .linkInput
+            RecallHaptics.errorBuzz(enabled: settings.hapticsEnabled)
+            return
+        }
+
+        fetchedBundle = bundle
         liveTotalCount = bundle.form.fields.count
+
+        let signInPassed = bundle.safetyReport.rules.first { $0.id == "no_signin" }?.passed ?? true
+        let requiresEmail = bundle.form.metadata.requiresEmailCollection ||
+            bundle.form.fields.contains { $0.isEmailField }
+        let email = fallbackEmail.trimmingCharacters(in: .whitespacesAndNewlines)
+        let emailValid = email.range(of: #"^[^@\s]+@[^@\s]+\.[^@\s]+$"#, options: .regularExpression) != nil
+
+        // Same three stops as Android: no junk attempt, sign-in required, or a form
+        // that collects emails without one entered yet.
+        if !submitJunkAttempt {
+            isWizardBusy = false
+            saveStructureOnlyAndReview()
+            return
+        }
+        if signInPassed == false || (requiresEmail && !emailValid) {
+            isWizardBusy = false
+            wizardStep = .safetyCheck
+            return
+        }
+
+        await runAutoLearn(bundle: bundle)
+    }
+
+    /// Runs the junk attempt + score-page learning for an already fetched form and
+    /// saves the learned result before opening Review.
+    private func runAutoLearn(bundle: FetchedFormBundle) async {
+        wizardStep = .liveLearning
+        wizardStage = .submittingAttempt
+        liveLearnedItems = []
+        liveMatchedCount = 0
+        liveTotalCount = bundle.form.fields.count
+        isWizardBusy = true
 
         let result = await extractor.submitAndLearnFromBundle(
             bundle: bundle,
@@ -244,7 +292,12 @@ final class RecallStore: ObservableObject {
         )
 
         isWizardBusy = false
-        let savedId = storage.upsertResult(&store, result: result, existingId: editingExamId)
+        // Re-importing the same form updates that exam instead of piling up copies.
+        let matchingExamId = store.exams.first(where: {
+            !result.payload.sourceUrl.isEmpty && $0.sourceUrl == result.payload.sourceUrl
+        })?.id
+        let existing: Int64? = editingExamId ?? matchingExamId
+        let savedId = storage.upsertResult(&store, result: result, existingId: existing)
         editingExamId = savedId
         activeResult = result
         isReadOnlyReview = false
@@ -252,6 +305,36 @@ final class RecallStore: ObservableObject {
             RecallHaptics.success(enabled: settings.hapticsEnabled)
         }
         push(.reviewAnswers)
+    }
+
+    /// Saves whatever is on screen right now (including every learned answer) and
+    /// closes the review. This is what the "Save exam" button uses; the old button
+    /// rebuilt the exam from the bare form structure and dropped the answers.
+    func saveCurrentExam() {
+        guard let current = activeResult else { return }
+        let id = storage.upsertResult(&store, result: current, existingId: editingExamId)
+        editingExamId = id
+        let found = current.payload.answersFound
+        showToast(found > 0 ? "Saved \(found) answers" : "Exam saved")
+        RecallHaptics.success(enabled: settings.hapticsEnabled)
+        popToRoot()
+    }
+
+    func saveStructureOnlyAndReview() {
+        guard let bundle = fetchedBundle else { return }
+        let res = extractor.buildStructureOnlyResult(bundle.form)
+        let id = storage.upsertResult(&store, result: res, existingId: editingExamId)
+        editingExamId = id
+        activeResult = res
+        isReadOnlyReview = false
+        push(.reviewAnswers)
+    }
+
+    func startAutoLearn() async {
+        guard let bundle = fetchedBundle else { return }
+        wizardErrorTitle = nil
+        wizardErrorMessage = nil
+        await runAutoLearn(bundle: bundle)
     }
 
     func openScoreBrowser(fromExamDetail: Bool) {

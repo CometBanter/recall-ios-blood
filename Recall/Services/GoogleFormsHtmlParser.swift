@@ -14,13 +14,27 @@ struct HtmlParseOutcome {
     }
 }
 
+/// Reads a public Google Form's `FB_PUBLIC_LOAD_DATA_` block. Mirrors the Android
+/// `GoogleFormsHtmlParser` so both apps see the same questions, choices and flags.
 enum GoogleFormsHtmlParser {
     static func parseViewForm(html: String, finalUrl: String) -> HtmlParseOutcome {
-        let lower = html.lowercased()
-        if lower.contains("accounts.google.com/servicelogin") || lower.contains("you need permission") {
+        let lowerHtml = html.lowercased()
+        let lowerUrl = finalUrl.lowercased()
+
+        if lowerUrl.contains("accounts.google.com/signin") ||
+            lowerUrl.contains("accounts.google.com/v3/signin") ||
+            lowerUrl.contains("accounts.google.com/servicelogin") ||
+            lowerHtml.contains("accounts.google.com/servicelogin") {
             return .failure(
                 "Sign-in required",
-                "This Google Form requires signing in or extra permissions. Make it public to import."
+                "This Google Form requires signing in to a Google account, so anonymous junk attempts cannot access it."
+            )
+        }
+
+        if lowerHtml.contains("no longer accepting responses") || lowerHtml.contains("this form is closed") {
+            return .failure(
+                "Form is closed",
+                "This form is no longer accepting responses. Re-open it or try another form link."
             )
         }
 
@@ -39,6 +53,8 @@ enum GoogleFormsHtmlParser {
         let titleRaw = formArr.count > 8 ? (formArr[8] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) : nil
         let title = (titleRaw?.isEmpty == false ? titleRaw : extractHtmlTitle(html)) ?? "Google Form"
         let items = (formArr.count > 1 ? formArr[1] as? [Any] : nil) ?? []
+        let settings = formArr.count > 10 ? formArr[10] as? [Any] : nil
+        let emailFromSettings = detectEmailCollection(settings, html: html)
 
         var fields: [ParsedField] = []
         var pageIndex = 0
@@ -62,37 +78,14 @@ enum GoogleFormsHtmlParser {
             guard arr.count > 4, let entryBlocks = arr[4] as? [Any], !entryBlocks.isEmpty else { continue }
 
             if qType == .multipleChoiceGrid {
-                var rows: [GridRow] = []
-                var isCheckboxGrid = false
-                var isReq = false
-                for rb in entryBlocks {
-                    guard let ra = rb as? [Any], !ra.isEmpty else { continue }
-                    let entryId = asInt64(ra[0])
-                    let label = (ra.count > 3 ? (ra[3] as? [Any])?.first as? String : nil)?
-                        .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                    let cols = ra.count > 1 ? extractChoices(ra[1]) : []
-                    if ra.count > 2 && asInt64(ra[2]) == 1 { isReq = true }
-                    if ra.count > 11 && asInt64(ra[11]) == 1 { isCheckboxGrid = true }
-                    rows.append(GridRow(entryId: entryId, label: label, columns: cols))
-                }
-                if let firstRow = rows.first {
-                    fields.append(ParsedField(
-                        itemId: itemId,
-                        entryId: firstRow.entryId,
-                        title: qTitle.isEmpty ? "Grid question" : qTitle,
-                        description: (qDesc?.isEmpty == false) ? qDesc : nil,
-                        type: isCheckboxGrid ? .checkboxGrid : .multipleChoiceGrid,
-                        required: isReq,
-                        choices: firstRow.columns,
-                        hasOtherOption: false,
-                        gridRows: rows,
-                        isEmailField: false,
-                        isNumberField: false,
-                        isUrlField: false,
-                        isCheckboxGrid: isCheckboxGrid,
-                        pageIndex: pageIndex,
-                        maxScale: 5
-                    ))
+                if let grid = parseGridItem(
+                    itemId: itemId,
+                    title: qTitle.isEmpty ? "Grid Question" : qTitle,
+                    description: (qDesc?.isEmpty == false) ? qDesc : nil,
+                    subFields: entryBlocks,
+                    pageIndex: pageIndex
+                ) {
+                    fields.append(grid)
                 }
                 continue
             }
@@ -103,29 +96,42 @@ enum GoogleFormsHtmlParser {
             let choices = firstBlock.count > 1 ? extractChoices(firstBlock[1]) : []
             let other = firstBlock.count > 1 ? hasOtherOption(firstBlock[1]) : false
             let required = firstBlock.count > 2 && asInt64(firstBlock[2]) == 1
-            let maxScale = (qType == .rating || qType == .linearScale) ? max(5, choices.count) : 5
+            let validation = parseValidationHints(firstBlock.count > 4 ? firstBlock[4] : nil, title: qTitle)
+            let maxScale: Int
+            if qType == .rating || qType == .linearScale {
+                maxScale = choices.compactMap { Int($0) }.max() ?? 5
+            } else {
+                maxScale = 5
+            }
 
-            let lowerTitle = qTitle.lowercased()
+            let titleLower = qTitle.lowercased()
+            let isEmail = validation.isEmail ||
+                (qType == .shortAnswer &&
+                 (titleLower.contains("email") || titleLower.contains("e-mail") || titleLower.contains("البريد")) &&
+                 !titleLower.contains("favorite"))
+
             fields.append(ParsedField(
                 itemId: itemId,
                 entryId: entryId,
-                title: qTitle.isEmpty ? "Question" : qTitle,
+                title: qTitle.isEmpty ? "Untitled question" : qTitle,
                 description: (qDesc?.isEmpty == false) ? qDesc : nil,
                 type: qType,
                 required: required,
                 choices: choices,
                 hasOtherOption: other,
                 gridRows: [],
-                isEmailField: lowerTitle.contains("email") || lowerTitle.contains("e-mail") || lowerTitle.contains("البريد"),
-                isNumberField: lowerTitle.contains("number") || lowerTitle.contains("age") || lowerTitle.contains("phone"),
-                isUrlField: lowerTitle.contains("website") || lowerTitle.contains("url"),
+                isEmailField: isEmail,
+                isNumberField: validation.isNumber,
+                isUrlField: validation.isUrl,
                 isCheckboxGrid: false,
                 pageIndex: pageIndex,
                 maxScale: maxScale
             ))
         }
 
-        let metadata = extractHiddenMetadata(html)
+        var metadata = extractHiddenMetadata(html)
+        if emailFromSettings { metadata.requiresEmailCollection = true }
+
         return .success(ParsedFormStructure(
             title: title,
             description: (desc?.isEmpty == false) ? desc : nil,
@@ -136,7 +142,95 @@ enum GoogleFormsHtmlParser {
         ))
     }
 
-    private static func asInt64(_ any: Any) -> Int64 {
+    // MARK: - Grid items
+
+    private static func parseGridItem(
+        itemId: Int64,
+        title: String,
+        description: String?,
+        subFields: [Any],
+        pageIndex: Int
+    ) -> ParsedField? {
+        var rows: [GridRow] = []
+        var columnSet: [String] = []
+        var isRequired = false
+        var isCheckboxGrid = false
+
+        for rawSub in subFields {
+            guard let sub = rawSub as? [Any] else { continue }
+            let entryId = asInt64(sub.first)
+            let rawCols = sub.count > 1 ? (sub[1] as? [Any] ?? []) : []
+            if sub.count > 2 && asInt64(sub[2]) == 1 { isRequired = true }
+
+            let rowLabelArray: [Any]? = sub.count > 3 ? (sub[3] as? [Any]) : nil
+            let rowLabel = ((rowLabelArray?.first) as? String)?
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let cols = extractChoices(rawCols)
+            for c in cols where !columnSet.contains(c) { columnSet.append(c) }
+
+            if sub.count > 11, let mode = (sub[11] as? [Any])?.first as? NSNumber, mode.intValue == 1 {
+                isCheckboxGrid = true
+            }
+
+            rows.append(GridRow(
+                entryId: entryId,
+                label: rowLabel.isEmpty ? "Row \(rows.count + 1)" : rowLabel,
+                columns: cols
+            ))
+        }
+
+        guard let first = rows.first else { return nil }
+        return ParsedField(
+            itemId: itemId,
+            entryId: first.entryId,
+            title: title,
+            description: description,
+            type: isCheckboxGrid ? .checkboxGrid : .multipleChoiceGrid,
+            required: isRequired,
+            choices: columnSet,
+            hasOtherOption: false,
+            gridRows: rows,
+            isEmailField: false,
+            isNumberField: false,
+            isUrlField: false,
+            isCheckboxGrid: isCheckboxGrid,
+            pageIndex: pageIndex,
+            maxScale: 5
+        )
+    }
+
+    // MARK: - Validation flags
+
+    private struct ValidationFlags {
+        var isEmail = false
+        var isNumber = false
+        var isUrl = false
+    }
+
+    private static func parseValidationHints(_ rawValidation: Any?, title: String) -> ValidationFlags {
+        var flags = ValidationFlags()
+        guard let list = rawValidation as? [Any],
+              let firstRule = list.first as? [Any] else { return flags }
+        let ruleType = firstRule.count > 0 ? Int(asInt64(firstRule[0])) : 0
+        let ruleSubType = firstRule.count > 1 ? Int(asInt64(firstRule[1])) : 0
+
+        // Google Forms validation codes: 1 = number, 2 = text (102 = email, 103 = URL)
+        flags.isNumber = ruleType == 1
+        flags.isEmail = (ruleType == 2 && ruleSubType == 102) || title.lowercased().contains("e-mail")
+        flags.isUrl = ruleType == 2 && ruleSubType == 103
+        return flags
+    }
+
+    private static func detectEmailCollection(_ settings: [Any]?, html: String) -> Bool {
+        if let settings, settings.count > 6, let mode = settings[6] as? NSNumber, mode.intValue > 0 {
+            return true
+        }
+        return html.lowercased().contains("name=\"emailaddress\"")
+    }
+
+    // MARK: - Small helpers
+
+    private static func asInt64(_ any: Any?) -> Int64 {
         if let n = any as? NSNumber { return n.int64Value }
         if let i = any as? Int { return Int64(i) }
         if let s = any as? String, let v = Int64(s) { return v }
@@ -146,9 +240,8 @@ enum GoogleFormsHtmlParser {
     private static func extractChoices(_ raw: Any) -> [String] {
         guard let arr = raw as? [Any] else { return [] }
         return arr.compactMap { entry in
-            guard let row = entry as? [Any],
-                  let s = row.first as? String else { return nil }
-            let trimmed = s.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let row = entry as? [Any], let s = row.first as? String else { return nil }
+            let trimmed = HtmlText.decodeEntities(s).trimmingCharacters(in: .whitespacesAndNewlines)
             return trimmed.isEmpty ? nil : trimmed
         }
     }
@@ -199,17 +292,22 @@ enum GoogleFormsHtmlParser {
 
     private static func extractHiddenMetadata(_ html: String) -> HiddenFormMetadata {
         var meta = HiddenFormMetadata()
-        if let action = firstMatch(#"action="([^"]*formResponse[^"]*)""#, in: html) {
-            meta.formActionUrl = action.replacingOccurrences(of: "&amp;", with: "&")
+        if let action = firstMatch(#"<form[^>]*\baction="([^"]+)""#, in: html) {
+            meta.formActionUrl = HtmlText.decodeEntities(action)
+        } else if let action = firstMatch(#"action="([^"]*formResponse[^"]*)""#, in: html) {
+            meta.formActionUrl = HtmlText.decodeEntities(action)
         }
         meta.fbzx = extractHiddenInput(html, name: "fbzx")
-        if let fvv = extractHiddenInput(html, name: "fvv") { meta.fvv = fvv }
-        if let draft = extractHiddenInput(html, name: "draftResponse") { meta.draftResponse = draft }
-        if let ph = extractHiddenInput(html, name: "pageHistory") { meta.pageHistory = ph }
+        if let fvv = extractHiddenInput(html, name: "fvv"), !fvv.isEmpty { meta.fvv = fvv }
+        if let draft = extractHiddenInput(html, name: "draftResponse"), !draft.isEmpty { meta.draftResponse = draft }
+        if let ph = extractHiddenInput(html, name: "pageHistory"), !ph.isEmpty { meta.pageHistory = ph }
+        if extractHiddenInput(html, name: "emailAddress") != nil {
+            meta.requiresEmailCollection = true
+        }
         let lower = html.lowercased()
-        meta.requiresEmailCollection = lower.contains("name=\"emailaddress\"") ||
-            lower.contains("name='emailaddress'") ||
-            lower.contains("collect email")
+        if lower.contains("name=\"emailaddress\"") || lower.contains("name='emailaddress'") {
+            meta.requiresEmailCollection = true
+        }
         return meta
     }
 
@@ -220,9 +318,8 @@ enum GoogleFormsHtmlParser {
 
     private static func extractHtmlTitle(_ html: String) -> String? {
         guard let raw = firstMatch("(?is)<title[^>]*>(.*?)</title>", in: html) else { return nil }
-        let cleaned = raw
+        let cleaned = HtmlText.decodeEntities(raw)
             .replacingOccurrences(of: " - Google Forms", with: "")
-            .replacingOccurrences(of: "&amp;", with: "&")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return cleaned.isEmpty ? nil : cleaned
     }

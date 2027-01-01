@@ -39,6 +39,26 @@ enum GoogleFormsUrlValidator {
         return base.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/formResponse"
     }
 
+    /// Resolves a viewscore href that may be absolute, protocol-relative or root-relative.
+    static func resolveRelativeUrl(base: String, relative: String) -> String {
+        let rel = relative.trimmingCharacters(in: .whitespacesAndNewlines)
+        if rel.isEmpty { return rel }
+        let lower = rel.lowercased()
+        if lower.hasPrefix("http://") || lower.hasPrefix("https://") { return rel }
+        if rel.hasPrefix("//") { return "https:\(rel)" }
+        guard let baseUrl = URL(string: base) else { return rel }
+        if rel.hasPrefix("/") {
+            var comps = URLComponents()
+            comps.scheme = baseUrl.scheme ?? "https"
+            comps.host = baseUrl.host
+            return comps.string.map { "\($0)\(rel)" } ?? "https://docs.google.com\(rel)"
+        }
+        if let resolved = URL(string: rel, relativeTo: baseUrl)?.absoluteURL.absoluteString {
+            return resolved
+        }
+        return rel
+    }
+
     static func sanitizeFileName(_ title: String) -> String {
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "_-"))
         let cleaned = title.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -16,7 +16,12 @@ struct RecallApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-            if let shot = ProcessInfo.processInfo.arguments.firstIndex(of: "-screenshot").map({ i -> String in
+            if let idx = ProcessInfo.processInfo.arguments.firstIndex(of: "-flowtest"),
+               idx + 1 < ProcessInfo.processInfo.arguments.count {
+                FlowProbeView(mode: .importForm(ProcessInfo.processInfo.arguments[idx + 1]))
+            } else if ProcessInfo.processInfo.arguments.contains("-flowcheck") {
+                FlowProbeView(mode: .verify)
+            } else if let shot = ProcessInfo.processInfo.arguments.firstIndex(of: "-screenshot").map({ i -> String in
                 let args = ProcessInfo.processInfo.arguments
                 return i + 1 < args.count ? args[i + 1] : "library"
             }) {

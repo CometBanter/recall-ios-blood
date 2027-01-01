@@ -114,8 +114,7 @@ struct ReviewAnswersView: View {
 
                 VStack(spacing: 8) {
                     Button {
-                        store.saveStructureOnlyAndReview()
-                        store.popToRoot()
+                        store.saveCurrentExam()
                     } label: {
                         HStack(spacing: 6) {
                             Text(s.saveExam)

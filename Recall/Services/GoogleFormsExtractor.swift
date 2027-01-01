@@ -25,8 +25,10 @@ enum FormFetchOutcome {
 }
 
 final class GoogleFormsExtractor {
+    /// Same desktop user agent the Android build uses, so both apps get the same
+    /// Google Forms HTML (and the same score page markup) to parse.
     private static let userAgent =
-        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
     private let session: URLSession
 
@@ -230,7 +232,9 @@ final class GoogleFormsExtractor {
 
                 junkSubmitted = confirm.submittedSuccessfully
                 submitNote = confirm.errorReason ?? confirm.confirmationMessage
-                let viewScoreUrl = confirm.viewScoreUrl.map(GoogleFormsScoreParser.unescapeUrl)
+                let viewScoreUrl = confirm.viewScoreUrl
+                    .map(GoogleFormsScoreParser.unescapeUrl)
+                    .map { GoogleFormsUrlValidator.resolveRelativeUrl(base: finalUrl, relative: $0) }
 
                 if junkSubmitted || viewScoreUrl != nil {
                     await onScoreContextReady(ScorePageContext(

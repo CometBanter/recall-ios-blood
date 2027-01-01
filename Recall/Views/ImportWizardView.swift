@@ -239,7 +239,7 @@ struct ImportWizardView: View {
                 }
 
                 Button {
-                    Task { await store.fetchFormStructure() }
+                    Task { await store.startDirectImport() }
                 } label: {
                     HStack(spacing: 8) {
                         if store.isWizardBusy {

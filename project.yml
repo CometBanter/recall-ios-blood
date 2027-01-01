@@ -42,3 +42,16 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.cometbanter.recall.tests
         GENERATE_INFOPLIST_FILE: true
+schemes:
+  Recall:
+    build:
+      targets:
+        Recall: all
+        RecallTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: false
+      targets:
+        - RecallTests

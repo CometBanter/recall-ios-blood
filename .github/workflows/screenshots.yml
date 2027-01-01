@@ -1,7 +1,12 @@
-name: screenshots
+name: screenshots-and-flowtest
 
 on:
   workflow_dispatch:
+    inputs:
+      form_url:
+        description: "Public Google Form URL used for the end-to-end learn + persist test"
+        required: false
+        default: ""
 
 jobs:
   shots:
@@ -39,14 +44,14 @@ jobs:
         run: |
           set -euo pipefail
           DEVICE=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin);c=[x['udid'] for k,v in d['devices'].items() if 'iOS' in k for x in v if 'iPhone' in x['name']];print(c[0])")
-          echo "device=$DEVICE"
+          echo "device=$DEVICE" >> "$GITHUB_ENV"
           xcrun simctl boot "$DEVICE" || true
           xcrun simctl bootstatus "$DEVICE" -b
           xcrun simctl status_bar "$DEVICE" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
           APP=build/Build/Products/Debug-iphonesimulator/Recall.app
           xcrun simctl install "$DEVICE" "$APP"
           mkdir -p shots
-          for s in onboarding library import progress settings examDetail quizRunner quizResults languagePicker; do
+          for s in onboarding library import importWizard reviewAnswers progress settings examDetail quizRunner quizResults languagePicker; do
             xcrun simctl terminate "$DEVICE" com.cometbanter.recall.blood 2>/dev/null || true
             xcrun simctl launch "$DEVICE" com.cometbanter.recall.blood -screenshot "$s" >/dev/null
             sleep 4
@@ -54,6 +59,42 @@ jobs:
             echo "captured $s"
           done
           ls -la shots
+
+      - name: End-to-end learn + persist test
+        if: ${{ inputs.form_url != '' }}
+        run: |
+          set -euo pipefail
+          DEVICE="$DEVICE"
+          FORM_URL="${{ inputs.form_url }}"
+          CONTAINER=$(xcrun simctl get_app_container "$DEVICE" com.cometbanter.recall.blood data)
+          DOCS="$CONTAINER/Documents"
+          rm -f "$DOCS/flowtest.json" "$DOCS/flowcheck.json"
+
+          xcrun simctl terminate "$DEVICE" com.cometbanter.recall.blood 2>/dev/null || true
+          xcrun simctl launch "$DEVICE" com.cometbanter.recall.blood -flowtest "$FORM_URL" >/dev/null
+          for i in $(seq 1 60); do
+            [ -s "$DOCS/flowtest.json" ] && break
+            sleep 3
+          done
+          xcrun simctl io "$DEVICE" screenshot "shots/ios-flow-learned.png" || true
+          echo "=== flowtest.json"; cat "$DOCS/flowtest.json"
+
+          # Cold start: kill the app and read the store back from disk.
+          xcrun simctl terminate "$DEVICE" com.cometbanter.recall.blood || true
+          sleep 2
+          xcrun simctl launch "$DEVICE" com.cometbanter.recall.blood -flowcheck >/dev/null
+          for i in $(seq 1 40); do
+            [ -s "$DOCS/flowcheck.json" ] && break
+            sleep 2
+          done
+          xcrun simctl io "$DEVICE" screenshot "shots/ios-flow-after-relaunch.png" || true
+          echo "=== flowcheck.json"; cat "$DOCS/flowcheck.json"
+
+          LEARNED=$(python3 -c "import json;print(json.load(open('$DOCS/flowtest.json'))['answersFound'])")
+          SAVED=$(python3 -c "import json;print(json.load(open('$DOCS/flowcheck.json'))['answersInSavedExam'])")
+          echo "learned=$LEARNED saved=$SAVED"
+          test "$LEARNED" -gt 0
+          test "$SAVED" -eq "$LEARNED"
 
       - uses: actions/upload-artifact@v4
         with:
