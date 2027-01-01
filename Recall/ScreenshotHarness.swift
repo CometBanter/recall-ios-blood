@@ -46,6 +46,7 @@ struct FlowProbeView: View {
         switch mode {
         case .importForm(let url):
             store.updateSettings { $0.onboardingSeen = true }
+            store.clearAllData()
             store.urlInput = url
             store.submitJunkAttempt = true
             await store.startDirectImport()
@@ -62,6 +63,10 @@ struct FlowProbeView: View {
                 "answersReleased": payload?.answersReleased ?? false,
                 "savedExams": store.store.exams.count,
                 "examId": store.editingExamId ?? -1,
+                "wizardStep": store.wizardStep.rawValue,
+                "errorTitle": store.wizardErrorTitle ?? "",
+                "errorMessage": store.wizardErrorMessage ?? "",
+                "hasBundle": store.fetchedBundle != nil,
                 "answers": answers
             ], to: "flowtest.json")
             message = "learned \(payload?.answersFound ?? -1)/\(payload?.totalQuestions ?? -1)"

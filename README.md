@@ -14,6 +14,14 @@ It is unsigned, so sideload it with SideStore, LiveContainer or iloader
 (import the IPA). Every build comes from the `build-ipa` workflow, so the run
 that made this IPA is in [Actions](https://github.com/CometBanter/recall-ios-blood/actions).
 
+## Screenshots
+
+| | | |
+|---|---|---|
+| ![Your exams](docs/screenshots/library.png) | ![Import](docs/screenshots/import.png) | ![Paste a form link](docs/screenshots/importWizard.png) |
+| ![Review answers](docs/screenshots/reviewAnswers.png) | ![Exam detail](docs/screenshots/examDetail.png) | ![Quiz](docs/screenshots/quizRunner.png) |
+| ![Results](docs/screenshots/quizResults.png) | ![Progress](docs/screenshots/progress.png) | ![Settings](docs/screenshots/settings.png) |
+
 ## What it does
 
 - Import a Google Form link: fetch the questions, submit one junk attempt, read
