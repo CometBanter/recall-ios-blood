@@ -314,10 +314,11 @@ final class RecallStore: ObservableObject {
         guard let current = activeResult else { return }
         let id = storage.upsertResult(&store, result: current, existingId: editingExamId)
         editingExamId = id
-        let found = current.payload.answersFound
-        showToast(found > 0 ? "Saved \(found) answers" : "Exam saved")
+        updateSettings { $0.onboardingSeen = true }
         RecallHaptics.success(enabled: settings.hapticsEnabled)
-        popToRoot()
+        showToast("Saved \"\(current.payload.title)\" offline")
+        activeTab = .library
+        path = [.examDetail]
     }
 
     func saveStructureOnlyAndReview() {
