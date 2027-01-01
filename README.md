@@ -1,25 +1,39 @@
 # Recall for iOS
 
-Native SwiftUI build of Recall, the offline exam trainer (the Android app is the reference).
+Offline exam trainer. Paste a public Google Form link, tap once, and the app
+submits a single junk attempt, reads every answer the form releases and keeps
+them saved on the phone. Quiz offline, review misses, retry what you got wrong.
+The Android build is [recall-blood](https://github.com/CometBanter/recall-blood),
+same Blood core, same behaviour.
 
-- Library, onboarding, import hub + wizard, exam detail, quiz runner, results, review, progress, settings.
-- Themes: System / Light / Dark / true-black OLED, English + Arabic with per-element RTL.
-- Haptics on answers and real actions.
-- Import: Google Form link (junk attempt + score page reading), paste `Q:/A:/X:/W:` blocks, Recall JSON, or a results page.
-- Standalone offline HTML export of an exam.
+## Download
 
-This build has no hosting / local-server feature: the app is fully offline.
+Latest IPA: [Recall-Blood-unsigned.ipa](https://github.com/CometBanter/recall-ios-blood/releases/latest/download/Recall-Blood-unsigned.ipa)
+
+It is unsigned, so sideload it with SideStore, LiveContainer or iloader
+(import the IPA). Every build comes from the `build-ipa` workflow, so the run
+that made this IPA is in [Actions](https://github.com/CometBanter/recall-ios-blood/actions).
+
+## What it does
+
+- Import a Google Form link: fetch the questions, submit one junk attempt, read
+  the "View score" page and learn the answers automatically.
+- Paste `Q:/A:/X:/W:` blocks, Recall JSON, or a results page instead.
+- Quiz offline with multiple choice, checkboxes, short answers and grids.
+- Missed-question retry, progress and per-exam scores, all stored locally.
+- Themes including true black, English and Arabic with right-to-left layout,
+  haptics, plus a standalone offline HTML export of an exam.
 
 ## Build
 
-Unsigned IPA for SideStore / LiveContainer / iloader is built by `.github/workflows/build.yml` on a macOS
-runner (push to `main`, or run the workflow by hand). `codemagic.yaml` is the fallback route.
-
-Locally: `brew install xcodegen && xcodegen generate && open Recall.xcodeproj`
+`blood/` holds the Blood core (shared with the Android build); `Recall/` is the
+SwiftUI app. `.github/workflows/build.yml` runs the core tests, the Swift unit
+tests, then builds the unsigned IPA on a macOS runner. Locally:
+`brew install xcodegen && xcodegen generate && open Recall.xcodeproj`
 
 ## Layout
 
 - `Recall/Views` — screens
 - `Recall/Services` — Google Forms extraction, score parsing, HTML export, storage
 - `Recall/State`, `Recall/Theme`, `Recall/Utils`, `Recall/Components`
-- `RecallTests` — unit tests for the parsers and URL validation
+- `RecallTests` — unit tests for the parsers and storage
