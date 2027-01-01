@@ -14,11 +14,19 @@ struct FlowProbeView: View {
     let mode: Mode
     @StateObject private var store = RecallStore()
     @State private var message = "running"
+    @State private var finished = false
 
     var body: some View {
-        VStack(spacing: 12) {
-            Text("Recall flow probe").font(.headline)
-            Text(message).font(.footnote).multilineTextAlignment(.center).padding()
+        Group {
+            if finished {
+                // Show the real app UI so CI can photograph what the user sees.
+                RootContainerView().environmentObject(store)
+            } else {
+                VStack(spacing: 12) {
+                    Text("Recall flow probe").font(.headline)
+                    Text(message).font(.footnote).multilineTextAlignment(.center).padding()
+                }
+            }
         }
         .task { await run() }
     }
@@ -57,6 +65,7 @@ struct FlowProbeView: View {
                 "answers": answers
             ], to: "flowtest.json")
             message = "learned \(payload?.answersFound ?? -1)/\(payload?.totalQuestions ?? -1)"
+            finished = true
 
         case .verify:
             let data = RecallStorage().loadStore()
@@ -64,6 +73,7 @@ struct FlowProbeView: View {
                   let decoded = RecallStorage.toExtractedResult(exam) else {
                 write(["examFound": false], to: "flowcheck.json")
                 message = "no saved exam"
+                finished = true
                 return
             }
             let answers = decoded.payload.questions.map { q -> [String: Any] in
@@ -79,6 +89,9 @@ struct FlowProbeView: View {
                 "answers": answers
             ], to: "flowcheck.json")
             message = "reloaded \(decoded.payload.answersFound)/\(decoded.payload.totalQuestions)"
+            store.activeTab = .library
+            store.openExam(exam)
+            finished = true
         }
     }
 }
