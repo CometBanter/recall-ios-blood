@@ -221,11 +221,13 @@ enum GoogleFormsHtmlParser {
         return flags
     }
 
+    /// Only trusts real evidence of email collection: the hidden `emailAddress`
+    /// input Google renders when a form collects emails. The settings array's
+    /// slot 6 is set on forms that collect nothing, which used to stop imports
+    /// at the safety screen for no reason.
     private static func detectEmailCollection(_ settings: [Any]?, html: String) -> Bool {
-        if let settings, settings.count > 6, let mode = settings[6] as? NSNumber, mode.intValue > 0 {
-            return true
-        }
-        return html.lowercased().contains("name=\"emailaddress\"")
+        let lower = html.lowercased()
+        return lower.contains("name=\"emailaddress\"") || lower.contains("name='emailaddress'")
     }
 
     // MARK: - Small helpers
