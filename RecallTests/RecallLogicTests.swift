@@ -211,7 +211,7 @@ final class RecallLogicTests: XCTestCase {
     // MARK: - Form structure parsing
 
     func testHtmlParserReadsEmailValidationChoicesAndTitle() {
-        let json = #"[null,["",[[101,"Your email",null,0,[[201,null,null,null,[[2,102]]]]],[102,"Capital of France?",null,2,[[202,[["Paris",null,null,null,0],["London",null,null,null,0]],1]]]],null,null,null,null,null,"Test Form",null,[null,null,null,null,null,null,1]]]"#
+        let json = #"[null,["",[[101,"Your email",null,0,[[201,null,null,null,[[2,102]]]]],[102,"Capital of France?",null,2,[[202,[["Paris",null,null,null,0],["London",null,null,null,0]],1]]]],null,null,null,null,null,null,"Test Form",null,[null,null,null,null,null,null,1]]]"#
         let html = "var FB_PUBLIC_LOAD_DATA_ = \(json);"
         let outcome = GoogleFormsHtmlParser.parseViewForm(
             html: html,
